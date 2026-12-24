@@ -12,6 +12,8 @@ import com.ezlab.jejakroda.data.local.dao.MaintenanceComponentDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceLogDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceScheduleDao
 import com.ezlab.jejakroda.data.local.dao.MediaAttachmentDao
+import com.ezlab.jejakroda.data.local.dao.NotificationDispatchLogDao
+import com.ezlab.jejakroda.data.local.dao.NotificationSettingDao
 import com.ezlab.jejakroda.data.local.dao.OdometerDao
 import com.ezlab.jejakroda.data.local.dao.ServiceDao
 import com.ezlab.jejakroda.data.local.dao.VehicleDao
@@ -21,11 +23,14 @@ import com.ezlab.jejakroda.data.local.entity.MaintenanceComponentEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceScheduleEntity
 import com.ezlab.jejakroda.data.local.entity.MediaAttachmentEntity
+import com.ezlab.jejakroda.data.local.entity.NotificationDispatchLogEntity
+import com.ezlab.jejakroda.data.local.entity.NotificationSettingEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceTemplates
+import com.ezlab.jejakroda.domain.model.NotificationSetting
 
 @Database(
     entities = [
@@ -38,7 +43,9 @@ import com.ezlab.jejakroda.domain.maintenance.MaintenanceTemplates
         ExpenseEntity::class,
         MaintenanceComponentEntity::class,
         MaintenanceScheduleEntity::class,
-        MaintenanceLogEntity::class
+        MaintenanceLogEntity::class,
+        NotificationSettingEntity::class,
+        NotificationDispatchLogEntity::class
     ],
     version = 1,
     exportSchema = true
@@ -55,6 +62,8 @@ abstract class JejakRodaDatabase : RoomDatabase() {
     abstract fun maintenanceComponentDao(): MaintenanceComponentDao
     abstract fun maintenanceScheduleDao(): MaintenanceScheduleDao
     abstract fun maintenanceLogDao(): MaintenanceLogDao
+    abstract fun notificationSettingDao(): NotificationSettingDao
+    abstract fun notificationDispatchLogDao(): NotificationDispatchLogDao
 
     companion object {
         const val DATABASE_NAME = "jejak_roda.db"
@@ -81,6 +90,7 @@ abstract class JejakRodaDatabase : RoomDatabase() {
             super.onCreate(db)
             prepopulateExpenseCategories(db)
             prepopulateMaintenanceComponents(db)
+            prepopulateDefaultNotificationSettings(db)
         }
 
         private fun prepopulateExpenseCategories(db: SupportSQLiteDatabase) {
@@ -134,6 +144,20 @@ abstract class JejakRodaDatabase : RoomDatabase() {
                     )
                 )
             }
+        }
+
+        private fun prepopulateDefaultNotificationSettings(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                INSERT OR IGNORE INTO notification_settings
+                (id, vehicle_id, enable_approaching, enable_due_overdue, enable_document_expiry,
+                 enable_odometer_reminder, odometer_reminder_interval_days,
+                 enable_inspection_reminder, inspection_reminder_interval_days,
+                 preferred_hour, preferred_minute, overdue_repeat_days, updated_at)
+                VALUES (?, NULL, 1, 1, 1, 1, 14, 1, 30, 8, 0, 7, ?)
+                """.trimIndent(),
+                arrayOf<Any>(NotificationSetting.GLOBAL_DEFAULT_ID, System.currentTimeMillis())
+            )
         }
     }
 }

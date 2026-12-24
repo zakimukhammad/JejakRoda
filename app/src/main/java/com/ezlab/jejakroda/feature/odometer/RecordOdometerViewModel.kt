@@ -8,6 +8,7 @@ import com.ezlab.jejakroda.core.common.DateTimeProvider
 import com.ezlab.jejakroda.domain.model.DistanceUnit
 import com.ezlab.jejakroda.domain.model.OdometerInputMode
 import com.ezlab.jejakroda.domain.model.Vehicle
+import com.ezlab.jejakroda.domain.usecase.notification.EvaluateAndDispatchRemindersUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.RecordOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.ResetOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.ObserveAppPreferencesUseCase
@@ -53,6 +54,7 @@ class RecordOdometerViewModel(
     observeAppPreferencesUseCase: ObserveAppPreferencesUseCase,
     private val recordOdometerUseCase: RecordOdometerUseCase,
     private val resetOdometerUseCase: ResetOdometerUseCase,
+    private val evaluateAndDispatchRemindersUseCase: EvaluateAndDispatchRemindersUseCase,
     private val dateTimeProvider: DateTimeProvider
 ) : ViewModel() {
 
@@ -205,9 +207,11 @@ class RecordOdometerViewModel(
             draft.update { it.copy(isSubmitting = false) }
 
             when (result) {
-                is AppResult.Success -> _effects.send(
-                    RecordOdometerUiEffect.Saved("Kilometer berhasil dicatat.")
-                )
+                is AppResult.Success -> {
+                    // Evaluasi ulang jadwal & picu notifikasi lokal instan bila komponen naik status
+                    runCatching { evaluateAndDispatchRemindersUseCase(vehicleId) }
+                    _effects.send(RecordOdometerUiEffect.Saved("Kilometer berhasil dicatat."))
+                }
                 is AppResult.Error -> {
                     val err = result.error
                     if (err is AppError.Validation && err.field == RecordOdometerUseCase.FIELD_ODOMETER_LOWER) {

@@ -1,11 +1,13 @@
 package com.ezlab.jejakroda.di
 
 import android.content.Context
+import androidx.work.WorkerParameters
 import com.ezlab.jejakroda.core.di.coreModule
 import com.ezlab.jejakroda.core.di.databaseModule
 import com.ezlab.jejakroda.core.di.repositoryModule
 import com.ezlab.jejakroda.core.di.useCaseModule
 import com.ezlab.jejakroda.core.di.viewModelModule
+import com.ezlab.jejakroda.core.di.workerModule
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
@@ -34,11 +36,12 @@ class KoinModulesVerificationTest {
                 databaseModule,
                 repositoryModule,
                 useCaseModule,
-                viewModelModule
+                viewModelModule,
+                workerModule
             )
         }
         combinedModule.verify(
-            extraTypes = listOf(Context::class),
+            extraTypes = listOf(Context::class, WorkerParameters::class),
             injections = injectedParameters(
                 definition<VehicleFormViewModel>(String::class),
                 definition<VehicleDetailViewModel>(String::class),

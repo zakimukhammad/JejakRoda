@@ -7,6 +7,7 @@ import com.ezlab.jejakroda.domain.model.ExpenseSourceType
 import com.ezlab.jejakroda.domain.model.MaintenanceActionType
 import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
 import com.ezlab.jejakroda.domain.model.MediaOwnerType
+import com.ezlab.jejakroda.domain.model.NotificationType
 import com.ezlab.jejakroda.domain.model.OdometerEntryType
 import com.ezlab.jejakroda.domain.model.ServiceItemType
 import com.ezlab.jejakroda.domain.model.ServiceType
@@ -82,4 +83,11 @@ class Converters {
     @TypeConverter
     fun toMaintenanceActionType(value: String?): MaintenanceActionType? =
         value?.let(MaintenanceActionType::valueOf)
+
+    @TypeConverter
+    fun fromNotificationType(value: NotificationType?): String? = value?.name
+
+    @TypeConverter
+    fun toNotificationType(value: String?): NotificationType? =
+        value?.let(NotificationType::valueOf)
 }

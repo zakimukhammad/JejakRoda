@@ -38,14 +38,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
-import com.ezlab.jejakroda.BuildConfig
 import com.ezlab.jejakroda.R
-import com.ezlab.jejakroda.core.designsystem.component.JejakRodaCard
-import com.ezlab.jejakroda.core.designsystem.component.JejakRodaEmptyState
-import com.ezlab.jejakroda.core.designsystem.component.JejakRodaInlineBanner
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
-import com.ezlab.jejakroda.domain.model.ThemeMode
 import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentListScreen
@@ -54,14 +50,14 @@ import com.ezlab.jejakroda.feature.odometer.OdometerHistoryScreen
 import com.ezlab.jejakroda.feature.odometer.RecordOdometerScreen
 import com.ezlab.jejakroda.feature.onboarding.OnboardingScreen
 import com.ezlab.jejakroda.feature.onboarding.SplashScreen
+import com.ezlab.jejakroda.feature.reminder.ReminderHubScreen
 import com.ezlab.jejakroda.feature.service.ServiceDetailScreen
 import com.ezlab.jejakroda.feature.service.ServiceFormScreen
 import com.ezlab.jejakroda.feature.service.ServiceHistoryScreen
-import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
+import com.ezlab.jejakroda.feature.settings.SettingsScreen
 import com.ezlab.jejakroda.feature.vehicle.VehicleDetailScreen
 import com.ezlab.jejakroda.feature.vehicle.VehicleFormScreen
 import com.ezlab.jejakroda.feature.vehicle.VehicleListScreen
-import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun JejakRodaNavHost(
@@ -305,7 +301,11 @@ fun JejakRodaNavHost(
                 )
             }
 
-            composable<ComponentDetailRoute> { entry ->
+            composable<ComponentDetailRoute>(
+                deepLinks = listOf(
+                    navDeepLink<ComponentDetailRoute>(basePath = "jejakroda://schedule")
+                )
+            ) { entry ->
                 val route = entry.toRoute<ComponentDetailRoute>()
                 ComponentDetailScreen(
                     scheduleId = route.scheduleId,
@@ -325,125 +325,18 @@ fun JejakRodaNavHost(
             }
 
             composable<RemindersRoute> {
-                FoundationModulePlaceholder(
-                    title = stringResource(R.string.nav_reminders),
-                    icon = Icons.Rounded.Notifications,
-                    phaseHint = "Phase 5–6 — Rekomendasi Perawatan & Pengingat"
+                ReminderHubScreen(
+                    onScheduleClick = { sid -> navController.navigate(ComponentDetailRoute(sid)) }
                 )
             }
 
             composable<SettingsRoute> {
-                FoundationSettingsScreen()
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FoundationModulePlaceholder(
-    title: String,
-    icon: ImageVector,
-    phaseHint: String
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(text = title, style = MaterialTheme.typography.headlineMedium) },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background
-            )
-        )
-        JejakRodaEmptyState(
-            icon = icon,
-            title = phaseHint,
-            description = stringResource(R.string.phase_placeholder_subtitle),
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FoundationSettingsScreen(
-    viewModel: FoundationSettingsViewModel = koinViewModel()
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-    ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = stringResource(R.string.nav_settings),
-                    style = MaterialTheme.typography.headlineMedium
-                )
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background
-            )
-        )
-        Column(
-            modifier = Modifier.padding(JejakRodaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(JejakRodaTheme.spacing.md)
-        ) {
-            JejakRodaCard {
-                Text(
-                    text = stringResource(R.string.settings_appearance_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(JejakRodaTheme.spacing.sm))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemeModeOptionChip(
-                        label = stringResource(R.string.theme_system),
-                        selected = uiState.themeMode == ThemeMode.SYSTEM,
-                        onClick = { viewModel.onThemeModeSelected(ThemeMode.SYSTEM) }
-                    )
-                    ThemeModeOptionChip(
-                        label = stringResource(R.string.theme_light),
-                        selected = uiState.themeMode == ThemeMode.LIGHT,
-                        onClick = { viewModel.onThemeModeSelected(ThemeMode.LIGHT) }
-                    )
-                    ThemeModeOptionChip(
-                        label = stringResource(R.string.theme_dark),
-                        selected = uiState.themeMode == ThemeMode.DARK,
-                        onClick = { viewModel.onThemeModeSelected(ThemeMode.DARK) }
-                    )
-                }
-            }
-
-            JejakRodaInlineBanner(message = stringResource(R.string.settings_privacy_note))
-
-            JejakRodaCard {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Versi ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = JejakRodaTheme.colors.textSecondary
+                SettingsScreen(
+                    onOpenBackupRestore = {
+                        // Akan diarahkan ke BackupRestoreRoute di Phase 9A
+                    }
                 )
             }
         }
     }
-}
-
-@Composable
-private fun ThemeModeOptionChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(text = label, style = MaterialTheme.typography.labelMedium) }
-    )
 }

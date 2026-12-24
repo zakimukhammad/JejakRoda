@@ -9,20 +9,26 @@ import com.ezlab.jejakroda.core.common.DispatcherProvider
 import com.ezlab.jejakroda.core.common.SystemDateTimeProvider
 import com.ezlab.jejakroda.core.common.TimberAppLogger
 import com.ezlab.jejakroda.core.media.InternalMediaStorage
+import com.ezlab.jejakroda.core.notification.AndroidNotificationDispatcher
+import com.ezlab.jejakroda.core.notification.MaintenanceCheckWorker
 import com.ezlab.jejakroda.data.datastore.PreferencesDataStoreManager
 import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
 import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
 import com.ezlab.jejakroda.data.repository.MaintenanceRepositoryImpl
+import com.ezlab.jejakroda.data.repository.NotificationRepositoryImpl
 import com.ezlab.jejakroda.data.repository.OdometerRepositoryImpl
 import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
 import com.ezlab.jejakroda.data.repository.ServiceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceCalculationEngine
+import com.ezlab.jejakroda.domain.maintenance.NotificationDeduplicator
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
 import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
+import com.ezlab.jejakroda.domain.repository.NotificationDispatcher
+import com.ezlab.jejakroda.domain.repository.NotificationRepository
 import com.ezlab.jejakroda.domain.repository.OdometerRepository
 import com.ezlab.jejakroda.domain.repository.PreferencesRepository
 import com.ezlab.jejakroda.domain.repository.ServiceRepository
@@ -35,6 +41,10 @@ import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveMaintenanceComponen
 import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveScheduleDetailUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.SaveMaintenanceScheduleUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ToggleScheduleReminderUseCase
+import com.ezlab.jejakroda.domain.usecase.notification.EvaluateAndDispatchRemindersUseCase
+import com.ezlab.jejakroda.domain.usecase.notification.ObserveNotificationSettingsUseCase
+import com.ezlab.jejakroda.domain.usecase.notification.SnoozeReminderUseCase
+import com.ezlab.jejakroda.domain.usecase.notification.UpdateNotificationSettingsUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.CorrectOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.DeleteOdometerLogUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.ObserveOdometerHistoryUseCase
@@ -64,14 +74,17 @@ import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
 import com.ezlab.jejakroda.feature.odometer.RecordOdometerViewModel
 import com.ezlab.jejakroda.feature.onboarding.OnboardingViewModel
 import com.ezlab.jejakroda.feature.onboarding.SplashViewModel
+import com.ezlab.jejakroda.feature.reminder.ReminderHubViewModel
 import com.ezlab.jejakroda.feature.service.ServiceDetailViewModel
 import com.ezlab.jejakroda.feature.service.ServiceFormViewModel
 import com.ezlab.jejakroda.feature.service.ServiceHistoryViewModel
 import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
+import com.ezlab.jejakroda.feature.settings.SettingsViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleDetailViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleFormViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleListViewModel
 import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
@@ -84,6 +97,7 @@ val coreModule = module {
     single<DateTimeProvider> { SystemDateTimeProvider() }
     single<AppLogger> { TimberAppLogger() }
     single { InternalMediaStorage(androidContext(), get(), get(), get()) } bind MediaStorageRepository::class
+    single<NotificationDispatcher> { AndroidNotificationDispatcher(androidContext(), get()) }
 }
 
 val databaseModule = module {
@@ -97,6 +111,8 @@ val databaseModule = module {
     single { get<JejakRodaDatabase>().maintenanceComponentDao() }
     single { get<JejakRodaDatabase>().maintenanceScheduleDao() }
     single { get<JejakRodaDatabase>().maintenanceLogDao() }
+    single { get<JejakRodaDatabase>().notificationSettingDao() }
+    single { get<JejakRodaDatabase>().notificationDispatchLogDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
     singleOf(::PreferencesDataStoreManager)
@@ -108,6 +124,7 @@ val repositoryModule = module {
     singleOf(::OdometerRepositoryImpl) bind OdometerRepository::class
     singleOf(::ServiceRepositoryImpl) bind ServiceRepository::class
     singleOf(::MaintenanceRepositoryImpl) bind MaintenanceRepository::class
+    singleOf(::NotificationRepositoryImpl) bind NotificationRepository::class
 }
 
 val useCaseModule = module {
@@ -146,6 +163,12 @@ val useCaseModule = module {
     factoryOf(::MarkComponentReplacedUseCase)
     factoryOf(::DeleteMaintenanceScheduleUseCase)
     factoryOf(::ToggleScheduleReminderUseCase)
+
+    factoryOf(::NotificationDeduplicator)
+    factoryOf(::ObserveNotificationSettingsUseCase)
+    factoryOf(::UpdateNotificationSettingsUseCase)
+    factoryOf(::SnoozeReminderUseCase)
+    factoryOf(::EvaluateAndDispatchRemindersUseCase)
 }
 
 val viewModelModule = module {
@@ -154,6 +177,8 @@ val viewModelModule = module {
     viewModelOf(::FoundationSettingsViewModel)
     viewModelOf(::DashboardViewModel)
     viewModelOf(::VehicleListViewModel)
+    viewModelOf(::ReminderHubViewModel)
+    viewModelOf(::SettingsViewModel)
     viewModel { (vehicleId: String?) ->
         VehicleFormViewModel(
             vehicleId = vehicleId,
@@ -183,6 +208,7 @@ val viewModelModule = module {
             observeAppPreferencesUseCase = get(),
             recordOdometerUseCase = get(),
             resetOdometerUseCase = get(),
+            evaluateAndDispatchRemindersUseCase = get(),
             dateTimeProvider = get()
         )
     }
@@ -255,10 +281,15 @@ val viewModelModule = module {
     }
 }
 
+val workerModule = module {
+    workerOf(::MaintenanceCheckWorker)
+}
+
 val allAppModules = listOf(
     coreModule,
     databaseModule,
     repositoryModule,
     useCaseModule,
-    viewModelModule
+    viewModelModule,
+    workerModule
 )

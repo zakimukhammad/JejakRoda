@@ -8,6 +8,7 @@ import com.ezlab.jejakroda.core.common.DispatcherProvider
 import com.ezlab.jejakroda.data.local.dao.MaintenanceComponentDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceLogDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceScheduleDao
+import com.ezlab.jejakroda.data.local.dao.NotificationDispatchLogDao
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
 import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceScheduleEntity
@@ -32,6 +33,7 @@ class MaintenanceRepositoryImpl(
     private val componentDao: MaintenanceComponentDao,
     private val scheduleDao: MaintenanceScheduleDao,
     private val logDao: MaintenanceLogDao,
+    private val notificationDispatchLogDao: NotificationDispatchLogDao,
     private val transactionRunner: TransactionRunner,
     private val dateTimeProvider: DateTimeProvider,
     private val dispatchers: DispatcherProvider,
@@ -206,6 +208,8 @@ class MaintenanceRepositoryImpl(
                         conditionStatus = conditionResult?.name,
                         updatedAt = now
                     )
+                    // Bersihkan log notifikasi siklus lama agar siklus berikutnya mulai bersih
+                    notificationDispatchLogDao.deleteByTarget(schedule.id)
                 }
             }
             AppResult.Success(logEntity.toDomain())
