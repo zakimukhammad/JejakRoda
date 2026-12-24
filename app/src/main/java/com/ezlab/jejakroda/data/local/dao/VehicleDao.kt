@@ -43,6 +43,14 @@ interface VehicleDao {
     @Query("UPDATE vehicles SET is_archived = :archived, is_primary = CASE WHEN :archived = 1 THEN 0 ELSE is_primary END, updated_at = :updatedAt WHERE id = :vehicleId")
     suspend fun setArchived(vehicleId: String, archived: Boolean, updatedAt: Long)
 
+    @Query("UPDATE vehicles SET current_odometer_km = :currentOdometerKm, current_cumulative_km = :currentCumulativeKm, updated_at = :updatedAt WHERE id = :vehicleId")
+    suspend fun updateCurrentOdometer(
+        vehicleId: String,
+        currentOdometerKm: Double,
+        currentCumulativeKm: Double,
+        updatedAt: Long
+    )
+
     @Query("DELETE FROM vehicles WHERE id = :vehicleId")
     suspend fun deleteById(vehicleId: String): Int
 }

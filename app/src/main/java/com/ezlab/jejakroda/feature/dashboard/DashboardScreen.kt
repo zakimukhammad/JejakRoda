@@ -61,6 +61,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun DashboardScreen(
     onAddVehicleClick: () -> Unit,
+    onRecordOdometerClick: (String?) -> Unit,
     onVehicleClick: (String) -> Unit,
     onViewRemindersClick: () -> Unit,
     viewModel: DashboardViewModel = koinViewModel()
@@ -198,7 +199,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             label = "Catat KM",
                             icon = Icons.Rounded.Speed,
-                            onClick = { showComingSoon("Catat Kilometer (Phase 3)") },
+                            onClick = { onRecordOdometerClick(featured?.id) },
                             modifier = Modifier.weight(1f)
                         )
                         QuickActionButton(

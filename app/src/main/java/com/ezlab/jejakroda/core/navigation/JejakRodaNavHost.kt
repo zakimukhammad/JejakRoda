@@ -47,6 +47,8 @@ import com.ezlab.jejakroda.core.designsystem.component.JejakRodaInlineBanner
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.domain.model.ThemeMode
 import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
+import com.ezlab.jejakroda.feature.odometer.OdometerHistoryScreen
+import com.ezlab.jejakroda.feature.odometer.RecordOdometerScreen
 import com.ezlab.jejakroda.feature.onboarding.OnboardingScreen
 import com.ezlab.jejakroda.feature.onboarding.SplashScreen
 import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
@@ -149,6 +151,7 @@ fun JejakRodaNavHost(
             composable<DashboardRoute> {
                 DashboardScreen(
                     onAddVehicleClick = { navController.navigate(AddVehicleRoute) },
+                    onRecordOdometerClick = { id -> navController.navigate(RecordOdometerRoute(id)) },
                     onVehicleClick = { id -> navController.navigate(VehicleDetailRoute(id)) },
                     onViewRemindersClick = {
                         navController.navigate(RemindersRoute) {
@@ -196,7 +199,32 @@ fun JejakRodaNavHost(
                 VehicleDetailScreen(
                     vehicleId = route.vehicleId,
                     onBackClick = { navController.popBackStack() },
-                    onEditClick = { id -> navController.navigate(EditVehicleRoute(id)) }
+                    onEditClick = { id -> navController.navigate(EditVehicleRoute(id)) },
+                    onRecordOdometerClick = { id -> navController.navigate(RecordOdometerRoute(id)) },
+                    onOdometerHistoryClick = { id -> navController.navigate(OdometerHistoryRoute(id)) }
+                )
+            }
+
+            composable<RecordOdometerRoute> { entry ->
+                val route = entry.toRoute<RecordOdometerRoute>()
+                RecordOdometerScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onAddVehicleClick = { navController.navigate(AddVehicleRoute) },
+                    onOpenHistory = { id ->
+                        navController.navigate(OdometerHistoryRoute(id)) {
+                            popUpTo<RecordOdometerRoute> { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable<OdometerHistoryRoute> { entry ->
+                val route = entry.toRoute<OdometerHistoryRoute>()
+                OdometerHistoryScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onRecordOdometerClick = { id -> navController.navigate(RecordOdometerRoute(id)) }
                 )
             }
 

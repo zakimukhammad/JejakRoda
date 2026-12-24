@@ -14,11 +14,19 @@ import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
 import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
+import com.ezlab.jejakroda.data.repository.OdometerRepositoryImpl
 import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
 import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
+import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
+import com.ezlab.jejakroda.domain.repository.OdometerRepository
 import com.ezlab.jejakroda.domain.repository.PreferencesRepository
 import com.ezlab.jejakroda.domain.repository.VehicleRepository
+import com.ezlab.jejakroda.domain.usecase.odometer.CorrectOdometerUseCase
+import com.ezlab.jejakroda.domain.usecase.odometer.DeleteOdometerLogUseCase
+import com.ezlab.jejakroda.domain.usecase.odometer.ObserveOdometerHistoryUseCase
+import com.ezlab.jejakroda.domain.usecase.odometer.RecordOdometerUseCase
+import com.ezlab.jejakroda.domain.usecase.odometer.ResetOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.CompleteOnboardingUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.ObserveAppPreferencesUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.UpdateThemeModeUseCase
@@ -31,6 +39,8 @@ import com.ezlab.jejakroda.domain.usecase.vehicle.SetPrimaryVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.UpdateVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.VehicleValidator
 import com.ezlab.jejakroda.feature.dashboard.DashboardViewModel
+import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
+import com.ezlab.jejakroda.feature.odometer.RecordOdometerViewModel
 import com.ezlab.jejakroda.feature.onboarding.OnboardingViewModel
 import com.ezlab.jejakroda.feature.onboarding.SplashViewModel
 import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
@@ -66,6 +76,7 @@ val databaseModule = module {
 val repositoryModule = module {
     singleOf(::PreferencesRepositoryImpl) bind PreferencesRepository::class
     singleOf(::VehicleRepositoryImpl) bind VehicleRepository::class
+    singleOf(::OdometerRepositoryImpl) bind OdometerRepository::class
 }
 
 val useCaseModule = module {
@@ -81,6 +92,13 @@ val useCaseModule = module {
     factoryOf(::SetPrimaryVehicleUseCase)
     factoryOf(::ArchiveVehicleUseCase)
     factoryOf(::DeleteVehicleUseCase)
+
+    factoryOf(::OdometerMetricsCalculator)
+    factoryOf(::ObserveOdometerHistoryUseCase)
+    factoryOf(::RecordOdometerUseCase)
+    factoryOf(::CorrectOdometerUseCase)
+    factoryOf(::ResetOdometerUseCase)
+    factoryOf(::DeleteOdometerLogUseCase)
 }
 
 val viewModelModule = module {
@@ -107,6 +125,26 @@ val viewModelModule = module {
             setPrimaryVehicleUseCase = get(),
             archiveVehicleUseCase = get(),
             deleteVehicleUseCase = get()
+        )
+    }
+    viewModel { (initialVehicleId: String?) ->
+        RecordOdometerViewModel(
+            initialVehicleId = initialVehicleId,
+            observeVehiclesUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            recordOdometerUseCase = get(),
+            resetOdometerUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (vehicleId: String) ->
+        OdometerHistoryViewModel(
+            vehicleId = vehicleId,
+            observeVehicleDetailUseCase = get(),
+            observeOdometerHistoryUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            correctOdometerUseCase = get(),
+            deleteOdometerLogUseCase = get()
         )
     }
 }

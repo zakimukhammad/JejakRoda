@@ -6,6 +6,8 @@ import com.ezlab.jejakroda.core.di.databaseModule
 import com.ezlab.jejakroda.core.di.repositoryModule
 import com.ezlab.jejakroda.core.di.useCaseModule
 import com.ezlab.jejakroda.core.di.viewModelModule
+import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
+import com.ezlab.jejakroda.feature.odometer.RecordOdometerViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleDetailViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleFormViewModel
 import org.junit.Test
@@ -33,7 +35,9 @@ class KoinModulesVerificationTest {
             extraTypes = listOf(Context::class),
             injections = injectedParameters(
                 definition<VehicleFormViewModel>(String::class),
-                definition<VehicleDetailViewModel>(String::class)
+                definition<VehicleDetailViewModel>(String::class),
+                definition<RecordOdometerViewModel>(String::class),
+                definition<OdometerHistoryViewModel>(String::class)
             )
         )
     }

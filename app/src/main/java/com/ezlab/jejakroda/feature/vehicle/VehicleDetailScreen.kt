@@ -76,6 +76,8 @@ fun VehicleDetailScreen(
     vehicleId: String,
     onBackClick: () -> Unit,
     onEditClick: (String) -> Unit,
+    onRecordOdometerClick: (String) -> Unit,
+    onOdometerHistoryClick: (String) -> Unit,
     viewModel: VehicleDetailViewModel = koinViewModel(parameters = { parametersOf(vehicleId) })
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -284,7 +286,7 @@ fun VehicleDetailScreen(
                             }
                             JejakRodaPrimaryButton(
                                 text = "Catat KM",
-                                onClick = { showComingSoon("Pencatatan Odometer (Phase 3)") }
+                                onClick = { onRecordOdometerClick(vehicle.id) }
                             )
                         }
                     }
@@ -296,14 +298,14 @@ fun VehicleDetailScreen(
                     )
 
                     val menuItems = buildList {
-                        add(Triple("Komponen", Icons.Rounded.Build, "Komponen & Jadwal (Phase 5)"))
-                        add(Triple("Odometer", Icons.Rounded.Speed, "Histori Odometer (Phase 3)"))
-                        add(Triple("Servis", Icons.Rounded.History, "Riwayat Servis (Phase 4)"))
-                        add(Triple("Pengeluaran", Icons.Rounded.AccountBalanceWallet, "Pengeluaran (Phase 7)"))
-                        add(Triple("Dokumen", Icons.Rounded.Description, "Dokumen Kendaraan (Phase 7)"))
-                        add(Triple("Checklist", Icons.Rounded.Checklist, "Checklist Pemeriksaan (Phase 8)"))
+                        add(Triple("Komponen", Icons.Rounded.Build) { showComingSoon("Komponen & Jadwal (Phase 5)") })
+                        add(Triple("Odometer", Icons.Rounded.Speed) { onOdometerHistoryClick(vehicle.id) })
+                        add(Triple("Servis", Icons.Rounded.History) { showComingSoon("Riwayat Servis (Phase 4)") })
+                        add(Triple("Pengeluaran", Icons.Rounded.AccountBalanceWallet) { showComingSoon("Pengeluaran (Phase 7)") })
+                        add(Triple("Dokumen", Icons.Rounded.Description) { showComingSoon("Dokumen Kendaraan (Phase 7)") })
+                        add(Triple("Checklist", Icons.Rounded.Checklist) { showComingSoon("Checklist Pemeriksaan (Phase 8)") })
                         if (vehicle.vehicleType != VehicleType.BICYCLE) {
-                            add(Triple("Konsumsi BBM", Icons.Rounded.LocalGasStation, "Konsumsi BBM (Phase 8)"))
+                            add(Triple("Konsumsi BBM", Icons.Rounded.LocalGasStation) { showComingSoon("Konsumsi BBM (Phase 8)") })
                         }
                     }
 
@@ -312,11 +314,11 @@ fun VehicleDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            rowItems.forEach { (label, icon, targetName) ->
+                            rowItems.forEach { (label, icon, action) ->
                                 VehicleFeatureTile(
                                     label = label,
                                     icon = icon,
-                                    onClick = { showComingSoon(targetName) },
+                                    onClick = action,
                                     modifier = Modifier.weight(1f)
                                 )
                             }

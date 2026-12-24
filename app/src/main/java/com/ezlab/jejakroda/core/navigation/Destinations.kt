@@ -33,6 +33,12 @@ data class EditVehicleRoute(val vehicleId: String)
 data class VehicleDetailRoute(val vehicleId: String)
 
 @Serializable
+data class RecordOdometerRoute(val vehicleId: String? = null)
+
+@Serializable
+data class OdometerHistoryRoute(val vehicleId: String)
+
+@Serializable
 data object HistoryRoute
 
 @Serializable
