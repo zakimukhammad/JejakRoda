@@ -1,5 +1,8 @@
 package com.ezlab.jejakroda.feature.dashboard
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,23 +13,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Garage
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,10 +41,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -48,6 +54,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ezlab.jejakroda.R
 import com.ezlab.jejakroda.core.common.Formatters
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaCard
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDropdownMenu
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDropdownMenuItem
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaEmptyState
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaHeroCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaLoadingSkeleton
@@ -85,32 +93,96 @@ fun DashboardScreen(
                 },
                 actions = {
                     if (uiState.vehicles.isNotEmpty()) {
-                        Box {
-                            TextButton(onClick = { scopeMenuExpanded = true }) {
-                                Text(
-                                    text = uiState.selectedVehicle?.name ?: "Semua Kendaraan",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                        val chevronRotation by animateFloatAsState(
+                            targetValue = if (scopeMenuExpanded) 180f else 0f,
+                            animationSpec = tween(durationMillis = 200),
+                            label = "dashboardScopeChevron"
+                        )
+                        Box(modifier = Modifier.padding(end = 12.dp)) {
+                            Surface(
+                                onClick = { scopeMenuExpanded = true },
+                                shape = RoundedCornerShape(20.dp),
+                                color = if (scopeMenuExpanded) {
+                                    JejakRodaTheme.colors.brandAccentSubtle
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (scopeMenuExpanded) {
+                                        JejakRodaTheme.colors.brandAccent
+                                    } else {
+                                        JejakRodaTheme.colors.borderSubtle
+                                    }
                                 )
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "Pilih Cakupan Kendaraan"
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = scopeMenuExpanded,
-                                onDismissRequest = { scopeMenuExpanded = false }
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text("Semua Kendaraan (${uiState.vehicles.size})") },
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (uiState.selectedVehicle == null) {
+                                            Icons.Rounded.Garage
+                                        } else {
+                                            Icons.Rounded.DirectionsCar
+                                        },
+                                        contentDescription = null,
+                                        tint = if (scopeMenuExpanded) {
+                                            JejakRodaTheme.colors.onBrandAccentSubtle
+                                        } else {
+                                            JejakRodaTheme.colors.brandAccent
+                                        },
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = uiState.selectedVehicle?.name ?: "Semua",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (scopeMenuExpanded) {
+                                            JejakRodaTheme.colors.onBrandAccentSubtle
+                                        } else {
+                                            JejakRodaTheme.colors.textPrimary
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 128.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = "Pilih Cakupan Kendaraan",
+                                        tint = if (scopeMenuExpanded) {
+                                            JejakRodaTheme.colors.onBrandAccentSubtle
+                                        } else {
+                                            JejakRodaTheme.colors.textSecondary
+                                        },
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .rotate(chevronRotation)
+                                    )
+                                }
+                            }
+                            JejakRodaDropdownMenu(
+                                expanded = scopeMenuExpanded,
+                                onDismissRequest = { scopeMenuExpanded = false },
+                                modifier = Modifier.widthIn(min = 220.dp)
+                            ) {
+                                JejakRodaDropdownMenuItem(
+                                    text = "Semua Kendaraan",
+                                    subtitle = "${uiState.vehicles.size} kendaraan aktif",
+                                    leadingIcon = Icons.Rounded.Garage,
+                                    selected = uiState.selectedVehicle == null,
                                     onClick = {
                                         scopeMenuExpanded = false
                                         viewModel.onSelectScope(null)
                                     }
                                 )
                                 uiState.vehicles.forEach { vehicle ->
-                                    DropdownMenuItem(
-                                        text = { Text("${vehicle.name} (${vehicle.vehicleType.displayLabel()})") },
+                                    JejakRodaDropdownMenuItem(
+                                        text = vehicle.name,
+                                        subtitle = vehicle.vehicleType.displayLabel(),
+                                        leadingIcon = Icons.Rounded.DirectionsCar,
+                                        selected = uiState.selectedVehicle?.id == vehicle.id,
                                         onClick = {
                                             scopeMenuExpanded = false
                                             viewModel.onSelectScope(vehicle.id)

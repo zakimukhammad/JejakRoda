@@ -27,8 +27,12 @@ import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Unarchive
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDropdownMenu
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -136,30 +140,33 @@ fun VehicleDetailScreen(
                             IconButton(onClick = { menuExpanded = true }) {
                                 Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = "Menu")
                             }
-                            DropdownMenu(
+                            JejakRodaDropdownMenu(
                                 expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false }
+                                onDismissRequest = { menuExpanded = false },
+                                modifier = Modifier.widthIn(min = 200.dp)
                             ) {
                                 if (!vehicle.isPrimary && !vehicle.isArchived) {
-                                    DropdownMenuItem(
-                                        text = { Text("Jadikan Utama") },
+                                    JejakRodaDropdownMenuItem(
+                                        text = "Jadikan Utama",
+                                        leadingIcon = Icons.Rounded.Star,
                                         onClick = {
                                             menuExpanded = false
                                             viewModel.onSetPrimary()
                                         }
                                     )
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(if (vehicle.isArchived) "Aktifkan Kembali" else "Arsipkan") },
+                                JejakRodaDropdownMenuItem(
+                                    text = if (vehicle.isArchived) "Aktifkan Kembali" else "Arsipkan",
+                                    leadingIcon = if (vehicle.isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Inventory2,
                                     onClick = {
                                         menuExpanded = false
                                         viewModel.onToggleArchive()
                                     }
                                 )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text("Hapus Permanen", color = MaterialTheme.colorScheme.error)
-                                    },
+                                JejakRodaDropdownMenuItem(
+                                    text = "Hapus Permanen",
+                                    leadingIcon = Icons.Rounded.DeleteOutline,
+                                    isDestructive = true,
                                     onClick = {
                                         menuExpanded = false
                                         viewModel.onRequestDelete()

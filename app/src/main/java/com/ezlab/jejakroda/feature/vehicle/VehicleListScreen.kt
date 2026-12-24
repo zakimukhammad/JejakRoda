@@ -14,17 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -56,6 +59,8 @@ import com.ezlab.jejakroda.R
 import com.ezlab.jejakroda.core.common.Formatters
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDangerDialog
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDropdownMenu
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaDropdownMenuItem
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaEmptyState
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaLoadingSkeleton
 import com.ezlab.jejakroda.core.designsystem.component.MaintenanceStatusBadge
@@ -308,40 +313,41 @@ private fun VehicleSummaryCard(
                         contentDescription = "Opsi Kendaraan"
                     )
                 }
-                DropdownMenu(
+                JejakRodaDropdownMenu(
                     expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier.widthIn(min = 190.dp)
                 ) {
                     if (!vehicle.isPrimary && !vehicle.isArchived) {
-                        DropdownMenuItem(
-                            text = { Text("Jadikan Utama") },
+                        JejakRodaDropdownMenuItem(
+                            text = "Jadikan Utama",
+                            leadingIcon = Icons.Rounded.Star,
                             onClick = {
                                 menuExpanded = false
                                 onSetPrimary()
                             }
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text("Edit Kendaraan") },
+                    JejakRodaDropdownMenuItem(
+                        text = "Edit Kendaraan",
+                        leadingIcon = Icons.Rounded.Edit,
                         onClick = {
                             menuExpanded = false
                             onEdit()
                         }
                     )
-                    DropdownMenuItem(
-                        text = { Text(if (vehicle.isArchived) "Aktifkan Kembali" else "Arsipkan") },
+                    JejakRodaDropdownMenuItem(
+                        text = if (vehicle.isArchived) "Aktifkan Kembali" else "Arsipkan",
+                        leadingIcon = if (vehicle.isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Inventory2,
                         onClick = {
                             menuExpanded = false
                             onToggleArchive()
                         }
                     )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "Hapus",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
+                    JejakRodaDropdownMenuItem(
+                        text = "Hapus",
+                        leadingIcon = Icons.Rounded.DeleteOutline,
+                        isDestructive = true,
                         onClick = {
                             menuExpanded = false
                             onDelete()
