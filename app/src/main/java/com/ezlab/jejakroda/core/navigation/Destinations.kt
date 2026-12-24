@@ -68,6 +68,9 @@ data object RemindersRoute
 @Serializable
 data object SettingsRoute
 
+@Serializable
+data object BackupRestoreRoute
+
 enum class BottomNavTab(
     val route: Any,
     @StringRes val labelRes: Int,

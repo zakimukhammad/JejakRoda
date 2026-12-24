@@ -79,6 +79,7 @@ private val OnboardingSlides = listOf(
 @Composable
 fun OnboardingScreen(
     onNavigateToDashboard: () -> Unit,
+    onNavigateToRestoreBackup: () -> Unit = {},
     viewModel: OnboardingViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -94,6 +95,7 @@ fun OnboardingScreen(
     OnboardingScreenContent(
         uiState = uiState,
         onFinish = viewModel::onFinishOnboarding,
+        onRestoreBackupClick = onNavigateToRestoreBackup,
         onErrorDismissed = viewModel::clearError
     )
 }
@@ -102,6 +104,7 @@ fun OnboardingScreen(
 fun OnboardingScreenContent(
     uiState: OnboardingUiState,
     onFinish: () -> Unit,
+    onRestoreBackupClick: () -> Unit = {},
     onErrorDismissed: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { OnboardingSlides.size })
@@ -250,11 +253,7 @@ fun OnboardingScreenContent(
 
             JejakRodaTextButton(
                 text = stringResource(R.string.onboarding_restore_backup),
-                onClick = {
-                    scope.launch {
-                        snackbarHostState.showSnackbar(backupComingSoonText)
-                    }
-                }
+                onClick = onRestoreBackupClick
             )
         }
     }

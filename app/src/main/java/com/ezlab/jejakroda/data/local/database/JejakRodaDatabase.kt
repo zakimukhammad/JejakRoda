@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.ezlab.jejakroda.data.local.dao.BackupDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceComponentDao
@@ -64,6 +65,7 @@ abstract class JejakRodaDatabase : RoomDatabase() {
     abstract fun maintenanceLogDao(): MaintenanceLogDao
     abstract fun notificationSettingDao(): NotificationSettingDao
     abstract fun notificationDispatchLogDao(): NotificationDispatchLogDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         const val DATABASE_NAME = "jejak_roda.db"

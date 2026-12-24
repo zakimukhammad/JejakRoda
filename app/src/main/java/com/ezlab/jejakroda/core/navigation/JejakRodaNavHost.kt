@@ -42,6 +42,7 @@ import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.ezlab.jejakroda.R
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
+import com.ezlab.jejakroda.feature.backup.BackupRestoreScreen
 import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentListScreen
@@ -146,6 +147,9 @@ fun JejakRodaNavHost(
                         navController.navigate(DashboardRoute) {
                             popUpTo<OnboardingRoute> { inclusive = true }
                         }
+                    },
+                    onNavigateToRestoreBackup = {
+                        navController.navigate(BackupRestoreRoute)
                     }
                 )
             }
@@ -332,8 +336,19 @@ fun JejakRodaNavHost(
 
             composable<SettingsRoute> {
                 SettingsScreen(
-                    onOpenBackupRestore = {
-                        // Akan diarahkan ke BackupRestoreRoute di Phase 9A
+                    onOpenBackupRestore = { navController.navigate(BackupRestoreRoute) }
+                )
+            }
+
+            composable<BackupRestoreRoute> {
+                BackupRestoreScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onRestoreCompletedNavigateDashboard = {
+                        navController.navigate(DashboardRoute) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                inclusive = true
+                            }
+                        }
                     }
                 )
             }

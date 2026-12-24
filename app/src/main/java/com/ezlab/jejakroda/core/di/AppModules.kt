@@ -11,6 +11,8 @@ import com.ezlab.jejakroda.core.common.TimberAppLogger
 import com.ezlab.jejakroda.core.media.InternalMediaStorage
 import com.ezlab.jejakroda.core.notification.AndroidNotificationDispatcher
 import com.ezlab.jejakroda.core.notification.MaintenanceCheckWorker
+import com.ezlab.jejakroda.data.backup.BackupRepositoryImpl
+import com.ezlab.jejakroda.data.backup.BackupValidator
 import com.ezlab.jejakroda.data.datastore.PreferencesDataStoreManager
 import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
@@ -25,6 +27,7 @@ import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceCalculationEngine
 import com.ezlab.jejakroda.domain.maintenance.NotificationDeduplicator
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
+import com.ezlab.jejakroda.domain.repository.BackupRepository
 import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.NotificationDispatcher
@@ -33,6 +36,10 @@ import com.ezlab.jejakroda.domain.repository.OdometerRepository
 import com.ezlab.jejakroda.domain.repository.PreferencesRepository
 import com.ezlab.jejakroda.domain.repository.ServiceRepository
 import com.ezlab.jejakroda.domain.repository.VehicleRepository
+import com.ezlab.jejakroda.domain.usecase.backup.ExportBackupUseCase
+import com.ezlab.jejakroda.domain.usecase.backup.GetLocalBackupSummaryUseCase
+import com.ezlab.jejakroda.domain.usecase.backup.InspectBackupUseCase
+import com.ezlab.jejakroda.domain.usecase.backup.RestoreBackupUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ApplyVehicleTemplatesUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.DeleteMaintenanceScheduleUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.MarkComponentReplacedUseCase
@@ -66,6 +73,7 @@ import com.ezlab.jejakroda.domain.usecase.vehicle.ObserveVehiclesUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.SetPrimaryVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.UpdateVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.VehicleValidator
+import com.ezlab.jejakroda.feature.backup.BackupRestoreViewModel
 import com.ezlab.jejakroda.feature.dashboard.DashboardViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
@@ -113,6 +121,7 @@ val databaseModule = module {
     single { get<JejakRodaDatabase>().maintenanceLogDao() }
     single { get<JejakRodaDatabase>().notificationSettingDao() }
     single { get<JejakRodaDatabase>().notificationDispatchLogDao() }
+    single { get<JejakRodaDatabase>().backupDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
     singleOf(::PreferencesDataStoreManager)
@@ -125,6 +134,10 @@ val repositoryModule = module {
     singleOf(::ServiceRepositoryImpl) bind ServiceRepository::class
     singleOf(::MaintenanceRepositoryImpl) bind MaintenanceRepository::class
     singleOf(::NotificationRepositoryImpl) bind NotificationRepository::class
+    factoryOf(::BackupValidator)
+    single<BackupRepository> {
+        BackupRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get())
+    }
 }
 
 val useCaseModule = module {
@@ -169,6 +182,11 @@ val useCaseModule = module {
     factoryOf(::UpdateNotificationSettingsUseCase)
     factoryOf(::SnoozeReminderUseCase)
     factoryOf(::EvaluateAndDispatchRemindersUseCase)
+
+    factoryOf(::GetLocalBackupSummaryUseCase)
+    factoryOf(::ExportBackupUseCase)
+    factoryOf(::InspectBackupUseCase)
+    factoryOf(::RestoreBackupUseCase)
 }
 
 val viewModelModule = module {
@@ -179,6 +197,7 @@ val viewModelModule = module {
     viewModelOf(::VehicleListViewModel)
     viewModelOf(::ReminderHubViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::BackupRestoreViewModel)
     viewModel { (vehicleId: String?) ->
         VehicleFormViewModel(
             vehicleId = vehicleId,
