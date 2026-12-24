@@ -6,6 +6,7 @@ import com.ezlab.jejakroda.core.common.DateTimeProvider
 import com.ezlab.jejakroda.domain.model.Vehicle
 import com.ezlab.jejakroda.domain.model.VehicleFormInput
 import com.ezlab.jejakroda.domain.model.VehicleType
+import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.VehicleRepository
 import io.mockk.coEvery
@@ -23,6 +24,7 @@ import java.time.LocalDate
 class AddVehicleUseCaseTest {
 
     private lateinit var vehicleRepository: VehicleRepository
+    private lateinit var maintenanceRepository: MaintenanceRepository
     private lateinit var mediaStorageRepository: MediaStorageRepository
     private lateinit var dateTimeProvider: DateTimeProvider
     private lateinit var useCase: AddVehicleUseCase
@@ -30,6 +32,7 @@ class AddVehicleUseCaseTest {
     @Before
     fun setUp() {
         vehicleRepository = mockk()
+        maintenanceRepository = mockk(relaxed = true)
         mediaStorageRepository = mockk(relaxed = true)
         dateTimeProvider = mockk {
             every { today() } returns LocalDate.of(2026, 12, 24)
@@ -37,6 +40,7 @@ class AddVehicleUseCaseTest {
         }
         useCase = AddVehicleUseCase(
             vehicleRepository = vehicleRepository,
+            maintenanceRepository = maintenanceRepository,
             mediaStorageRepository = mediaStorageRepository,
             validator = VehicleValidator(),
             dateTimeProvider = dateTimeProvider

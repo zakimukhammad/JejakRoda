@@ -7,6 +7,8 @@ import com.ezlab.jejakroda.core.common.DateTimeProvider
 import com.ezlab.jejakroda.core.common.DispatcherProvider
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseDao
+import com.ezlab.jejakroda.data.local.dao.MaintenanceLogDao
+import com.ezlab.jejakroda.data.local.dao.MaintenanceScheduleDao
 import com.ezlab.jejakroda.data.local.dao.MediaAttachmentDao
 import com.ezlab.jejakroda.data.local.dao.OdometerDao
 import com.ezlab.jejakroda.data.local.dao.ServiceDao
@@ -14,11 +16,14 @@ import com.ezlab.jejakroda.data.local.dao.ServiceRecordWithItems
 import com.ezlab.jejakroda.data.local.dao.VehicleDao
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
 import com.ezlab.jejakroda.data.local.entity.ExpenseEntity
+import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.mapper.toDomain
 import com.ezlab.jejakroda.data.mapper.toEntity
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
+import com.ezlab.jejakroda.domain.model.ConditionStatus
 import com.ezlab.jejakroda.domain.model.ExpenseSourceType
+import com.ezlab.jejakroda.domain.model.MaintenanceActionType
 import com.ezlab.jejakroda.domain.model.MediaAttachment
 import com.ezlab.jejakroda.domain.model.MediaOwnerType
 import com.ezlab.jejakroda.domain.model.OdometerEntryType
@@ -37,6 +42,8 @@ class ServiceRepositoryImpl(
     private val serviceDao: ServiceDao,
     private val expenseDao: ExpenseDao,
     private val expenseCategoryDao: ExpenseCategoryDao,
+    private val maintenanceScheduleDao: MaintenanceScheduleDao,
+    private val maintenanceLogDao: MaintenanceLogDao,
     private val odometerDao: OdometerDao,
     private val vehicleDao: VehicleDao,
     private val mediaAttachmentDao: MediaAttachmentDao,
@@ -90,6 +97,48 @@ class ServiceRepositoryImpl(
                 if (record.items.isNotEmpty()) {
                     serviceDao.insertItems(record.items.map { it.toEntity() })
                 }
+
+                // 1b. Integrasi Jadwal Perawatan: catat maintenance_logs permanen & update last_done (anti-backdate)
+                val nowForMaint = dateTimeProvider.nowMillis()
+                record.items
+                    .filter { it.scheduleId != null && it.didResetSchedule }
+                    .forEach { item ->
+                        val schedId = item.scheduleId ?: return@forEach
+                        val schedule = maintenanceScheduleDao.getById(schedId)
+                        maintenanceLogDao.insert(
+                            MaintenanceLogEntity(
+                                id = UUID.randomUUID().toString(),
+                                vehicleId = record.vehicleId,
+                                scheduleId = schedId,
+                                componentId = item.componentId ?: schedule?.componentId,
+                                serviceRecordId = record.id,
+                                componentNameSnapshot = item.itemNameSnapshot,
+                                actionType = MaintenanceActionType.REPLACED,
+                                performedDate = record.serviceDate,
+                                odometerKm = record.odometerKm,
+                                cumulativeDistanceKm = record.cumulativeDistanceKm,
+                                cost = item.subtotalCost,
+                                conditionResult = ConditionStatus.GOOD,
+                                notes = item.notes ?: record.workshopName?.let { "Servis di $it" },
+                                createdAt = nowForMaint,
+                                updatedAt = nowForMaint
+                            )
+                        )
+                        if (schedule != null) {
+                            val isNewerOrEqual = schedule.lastDoneDate == null ||
+                                !record.serviceDate.isBefore(schedule.lastDoneDate)
+                            if (isNewerOrEqual) {
+                                maintenanceScheduleDao.updateLastDone(
+                                    id = schedId,
+                                    odometerKm = record.odometerKm,
+                                    cumulativeKm = record.cumulativeDistanceKm,
+                                    doneDate = record.serviceDate,
+                                    conditionStatus = ConditionStatus.GOOD.name,
+                                    updatedAt = nowForMaint
+                                )
+                            }
+                        }
+                    }
 
                 // 2. Sinkronisasi odometer opsional (SERVICE_SYNC)
                 if (syncOdometer) {

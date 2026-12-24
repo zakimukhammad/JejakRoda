@@ -8,17 +8,24 @@ import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseDao
+import com.ezlab.jejakroda.data.local.dao.MaintenanceComponentDao
+import com.ezlab.jejakroda.data.local.dao.MaintenanceLogDao
+import com.ezlab.jejakroda.data.local.dao.MaintenanceScheduleDao
 import com.ezlab.jejakroda.data.local.dao.MediaAttachmentDao
 import com.ezlab.jejakroda.data.local.dao.OdometerDao
 import com.ezlab.jejakroda.data.local.dao.ServiceDao
 import com.ezlab.jejakroda.data.local.dao.VehicleDao
 import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseEntity
+import com.ezlab.jejakroda.data.local.entity.MaintenanceComponentEntity
+import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
+import com.ezlab.jejakroda.data.local.entity.MaintenanceScheduleEntity
 import com.ezlab.jejakroda.data.local.entity.MediaAttachmentEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
+import com.ezlab.jejakroda.domain.maintenance.MaintenanceTemplates
 
 @Database(
     entities = [
@@ -28,7 +35,10 @@ import com.ezlab.jejakroda.data.local.entity.VehicleEntity
         MediaAttachmentEntity::class,
         ServiceRecordEntity::class,
         ServiceRecordItemEntity::class,
-        ExpenseEntity::class
+        ExpenseEntity::class,
+        MaintenanceComponentEntity::class,
+        MaintenanceScheduleEntity::class,
+        MaintenanceLogEntity::class
     ],
     version = 1,
     exportSchema = true
@@ -42,6 +52,9 @@ abstract class JejakRodaDatabase : RoomDatabase() {
     abstract fun mediaAttachmentDao(): MediaAttachmentDao
     abstract fun serviceDao(): ServiceDao
     abstract fun expenseDao(): ExpenseDao
+    abstract fun maintenanceComponentDao(): MaintenanceComponentDao
+    abstract fun maintenanceScheduleDao(): MaintenanceScheduleDao
+    abstract fun maintenanceLogDao(): MaintenanceLogDao
 
     companion object {
         const val DATABASE_NAME = "jejak_roda.db"
@@ -67,6 +80,7 @@ abstract class JejakRodaDatabase : RoomDatabase() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
             prepopulateExpenseCategories(db)
+            prepopulateMaintenanceComponents(db)
         }
 
         private fun prepopulateExpenseCategories(db: SupportSQLiteDatabase) {
@@ -88,6 +102,36 @@ abstract class JejakRodaDatabase : RoomDatabase() {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """.trimIndent(),
                     row
+                )
+            }
+        }
+
+        private fun prepopulateMaintenanceComponents(db: SupportSQLiteDatabase) {
+            val now = System.currentTimeMillis()
+            MaintenanceTemplates.allSystemTemplates.forEach { tpl ->
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO maintenance_components
+                    (id, name, category, applicable_vehicle_type, default_tracking_mode,
+                     default_interval_km, default_interval_months, default_interval_days,
+                     description, is_system_template, is_active, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """.trimIndent(),
+                    arrayOf<Any?>(
+                        tpl.id,
+                        tpl.name,
+                        tpl.category.name,
+                        tpl.applicableVehicleType?.name,
+                        tpl.defaultTrackingMode.name,
+                        tpl.defaultIntervalKm,
+                        tpl.defaultIntervalMonths,
+                        tpl.defaultIntervalDays,
+                        tpl.description,
+                        1,
+                        1,
+                        now,
+                        now
+                    )
                 )
             }
         }

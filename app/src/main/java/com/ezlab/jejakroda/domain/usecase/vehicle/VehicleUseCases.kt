@@ -7,6 +7,7 @@ import com.ezlab.jejakroda.domain.model.MediaAttachment
 import com.ezlab.jejakroda.domain.model.MediaOwnerType
 import com.ezlab.jejakroda.domain.model.Vehicle
 import com.ezlab.jejakroda.domain.model.VehicleFormInput
+import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.VehicleRepository
 import kotlinx.coroutines.flow.Flow
@@ -28,13 +29,15 @@ class ObserveVehicleDetailUseCase(
 
 class AddVehicleUseCase(
     private val vehicleRepository: VehicleRepository,
+    private val maintenanceRepository: MaintenanceRepository,
     private val mediaStorageRepository: MediaStorageRepository,
     private val validator: VehicleValidator,
     private val dateTimeProvider: DateTimeProvider
 ) {
     suspend operator fun invoke(
         rawInput: VehicleFormInput,
-        photoSourceUri: String? = null
+        photoSourceUri: String? = null,
+        applyDefaultTemplates: Boolean = true
     ): AppResult<Vehicle> {
         val currentYear = dateTimeProvider.today().year
         val validation = validator.validate(rawInput, currentYear, validateInitialOdometer = true)
@@ -95,6 +98,8 @@ class AddVehicleUseCase(
         val result = vehicleRepository.addVehicle(vehicle, savedPhoto)
         if (result is AppResult.Error && savedPhoto != null) {
             mediaStorageRepository.deletePhysicalFile(savedPhoto.relativePath)
+        } else if (result is AppResult.Success && applyDefaultTemplates) {
+            maintenanceRepository.applyTemplatesForVehicle(result.data)
         }
         return result
     }

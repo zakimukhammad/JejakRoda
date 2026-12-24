@@ -53,6 +53,7 @@ import com.ezlab.jejakroda.core.designsystem.component.JejakRodaHeroCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaLoadingSkeleton
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.domain.model.VehicleType
+import com.ezlab.jejakroda.feature.maintenance.MaintenanceScheduleRowCard
 import com.ezlab.jejakroda.feature.service.displayLabel
 import com.ezlab.jejakroda.feature.vehicle.displayLabel
 import org.koin.androidx.compose.koinViewModel
@@ -64,6 +65,7 @@ fun DashboardScreen(
     onRecordOdometerClick: (String?) -> Unit,
     onRecordServiceClick: (String?) -> Unit,
     onServiceClick: (String) -> Unit,
+    onScheduleClick: (String) -> Unit,
     onVehicleClick: (String) -> Unit,
     onViewRemindersClick: () -> Unit,
     viewModel: DashboardViewModel = koinViewModel()
@@ -250,6 +252,31 @@ fun DashboardScreen(
                             color = JejakRodaTheme.colors.statusNormal,
                             modifier = Modifier.weight(1f)
                         )
+                    }
+
+                    // Pengingat Terdekat (Top 3)
+                    if (uiState.urgentReminders.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Pengingat Terdekat",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            TextButton(onClick = onViewRemindersClick) {
+                                Text("Lihat Semua")
+                            }
+                        }
+                        uiState.urgentReminders.forEach { item ->
+                            MaintenanceScheduleRowCard(
+                                item = item,
+                                distanceUnit = uiState.distanceUnit,
+                                showVehicleName = uiState.selectedVehicleId == null,
+                                onClick = { onScheduleClick(item.schedule.id) }
+                            )
+                        }
                     }
 
                     // Pengeluaran Bulan Ini

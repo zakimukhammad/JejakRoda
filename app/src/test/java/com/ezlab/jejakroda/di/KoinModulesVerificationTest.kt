@@ -6,6 +6,9 @@ import com.ezlab.jejakroda.core.di.databaseModule
 import com.ezlab.jejakroda.core.di.repositoryModule
 import com.ezlab.jejakroda.core.di.useCaseModule
 import com.ezlab.jejakroda.core.di.viewModelModule
+import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
+import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
+import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
 import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
 import com.ezlab.jejakroda.feature.odometer.RecordOdometerViewModel
 import com.ezlab.jejakroda.feature.service.ServiceDetailViewModel
@@ -43,7 +46,10 @@ class KoinModulesVerificationTest {
                 definition<OdometerHistoryViewModel>(String::class),
                 definition<ServiceHistoryViewModel>(String::class),
                 definition<ServiceFormViewModel>(String::class, String::class),
-                definition<ServiceDetailViewModel>(String::class)
+                definition<ServiceDetailViewModel>(String::class),
+                definition<ComponentListViewModel>(String::class),
+                definition<ComponentDetailViewModel>(String::class),
+                definition<ScheduleFormViewModel>(String::class, String::class)
             )
         )
     }

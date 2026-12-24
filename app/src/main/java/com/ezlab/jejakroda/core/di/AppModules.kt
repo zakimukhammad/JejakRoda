@@ -14,16 +14,27 @@ import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
 import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
+import com.ezlab.jejakroda.data.repository.MaintenanceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.OdometerRepositoryImpl
 import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
 import com.ezlab.jejakroda.data.repository.ServiceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
+import com.ezlab.jejakroda.domain.maintenance.MaintenanceCalculationEngine
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
+import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.OdometerRepository
 import com.ezlab.jejakroda.domain.repository.PreferencesRepository
 import com.ezlab.jejakroda.domain.repository.ServiceRepository
 import com.ezlab.jejakroda.domain.repository.VehicleRepository
+import com.ezlab.jejakroda.domain.usecase.maintenance.ApplyVehicleTemplatesUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.DeleteMaintenanceScheduleUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.MarkComponentReplacedUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveEvaluatedMaintenanceUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveMaintenanceComponentsUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveScheduleDetailUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.SaveMaintenanceScheduleUseCase
+import com.ezlab.jejakroda.domain.usecase.maintenance.ToggleScheduleReminderUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.CorrectOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.DeleteOdometerLogUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.ObserveOdometerHistoryUseCase
@@ -46,6 +57,9 @@ import com.ezlab.jejakroda.domain.usecase.vehicle.SetPrimaryVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.UpdateVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.VehicleValidator
 import com.ezlab.jejakroda.feature.dashboard.DashboardViewModel
+import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
+import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
+import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
 import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
 import com.ezlab.jejakroda.feature.odometer.RecordOdometerViewModel
 import com.ezlab.jejakroda.feature.onboarding.OnboardingViewModel
@@ -80,6 +94,9 @@ val databaseModule = module {
     single { get<JejakRodaDatabase>().mediaAttachmentDao() }
     single { get<JejakRodaDatabase>().serviceDao() }
     single { get<JejakRodaDatabase>().expenseDao() }
+    single { get<JejakRodaDatabase>().maintenanceComponentDao() }
+    single { get<JejakRodaDatabase>().maintenanceScheduleDao() }
+    single { get<JejakRodaDatabase>().maintenanceLogDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
     singleOf(::PreferencesDataStoreManager)
@@ -90,6 +107,7 @@ val repositoryModule = module {
     singleOf(::VehicleRepositoryImpl) bind VehicleRepository::class
     singleOf(::OdometerRepositoryImpl) bind OdometerRepository::class
     singleOf(::ServiceRepositoryImpl) bind ServiceRepository::class
+    singleOf(::MaintenanceRepositoryImpl) bind MaintenanceRepository::class
 }
 
 val useCaseModule = module {
@@ -118,6 +136,16 @@ val useCaseModule = module {
     factoryOf(::ObserveMonthlyExpenseUseCase)
     factoryOf(::SaveServiceRecordUseCase)
     factoryOf(::DeleteServiceRecordUseCase)
+
+    factoryOf(::MaintenanceCalculationEngine)
+    factoryOf(::ObserveEvaluatedMaintenanceUseCase)
+    factoryOf(::ObserveScheduleDetailUseCase)
+    factoryOf(::ObserveMaintenanceComponentsUseCase)
+    factoryOf(::ApplyVehicleTemplatesUseCase)
+    factoryOf(::SaveMaintenanceScheduleUseCase)
+    factoryOf(::MarkComponentReplacedUseCase)
+    factoryOf(::DeleteMaintenanceScheduleUseCase)
+    factoryOf(::ToggleScheduleReminderUseCase)
 }
 
 val viewModelModule = module {
@@ -140,6 +168,7 @@ val viewModelModule = module {
         VehicleDetailViewModel(
             vehicleId = vehicleId,
             observeVehicleDetailUseCase = get(),
+            observeEvaluatedMaintenanceUseCase = get(),
             observeServiceHistoryUseCase = get(),
             observeAppPreferencesUseCase = get(),
             setPrimaryVehicleUseCase = get(),
@@ -192,6 +221,36 @@ val viewModelModule = module {
             observeVehiclesUseCase = get(),
             observeAppPreferencesUseCase = get(),
             deleteServiceRecordUseCase = get()
+        )
+    }
+    viewModel { (vehicleId: String) ->
+        ComponentListViewModel(
+            vehicleId = vehicleId,
+            observeVehicleDetailUseCase = get(),
+            observeEvaluatedMaintenanceUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            applyVehicleTemplatesUseCase = get()
+        )
+    }
+    viewModel { (scheduleId: String) ->
+        ComponentDetailViewModel(
+            scheduleId = scheduleId,
+            observeScheduleDetailUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            markComponentReplacedUseCase = get(),
+            toggleScheduleReminderUseCase = get(),
+            deleteMaintenanceScheduleUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (vehicleId: String, scheduleId: String?) ->
+        ScheduleFormViewModel(
+            vehicleId = vehicleId,
+            scheduleId = scheduleId,
+            vehicleRepository = get(),
+            maintenanceRepository = get(),
+            saveMaintenanceScheduleUseCase = get(),
+            dateTimeProvider = get()
         )
     }
 }

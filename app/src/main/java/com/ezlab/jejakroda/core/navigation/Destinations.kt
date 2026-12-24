@@ -54,6 +54,15 @@ data class EditServiceRoute(val serviceRecordId: String)
 data class ServiceDetailRoute(val serviceRecordId: String)
 
 @Serializable
+data class ComponentListRoute(val vehicleId: String)
+
+@Serializable
+data class ComponentDetailRoute(val scheduleId: String)
+
+@Serializable
+data class ScheduleFormRoute(val vehicleId: String, val scheduleId: String? = null)
+
+@Serializable
 data object RemindersRoute
 
 @Serializable

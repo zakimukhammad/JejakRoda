@@ -47,6 +47,9 @@ import com.ezlab.jejakroda.core.designsystem.component.JejakRodaInlineBanner
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.domain.model.ThemeMode
 import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
+import com.ezlab.jejakroda.feature.maintenance.ComponentDetailScreen
+import com.ezlab.jejakroda.feature.maintenance.ComponentListScreen
+import com.ezlab.jejakroda.feature.maintenance.ScheduleFormScreen
 import com.ezlab.jejakroda.feature.odometer.OdometerHistoryScreen
 import com.ezlab.jejakroda.feature.odometer.RecordOdometerScreen
 import com.ezlab.jejakroda.feature.onboarding.OnboardingScreen
@@ -157,6 +160,7 @@ fun JejakRodaNavHost(
                     onRecordOdometerClick = { id -> navController.navigate(RecordOdometerRoute(id)) },
                     onRecordServiceClick = { id -> navController.navigate(AddServiceRoute(id)) },
                     onServiceClick = { id -> navController.navigate(ServiceDetailRoute(id)) },
+                    onScheduleClick = { id -> navController.navigate(ComponentDetailRoute(id)) },
                     onVehicleClick = { id -> navController.navigate(VehicleDetailRoute(id)) },
                     onViewRemindersClick = {
                         navController.navigate(RemindersRoute) {
@@ -207,6 +211,7 @@ fun JejakRodaNavHost(
                     onEditClick = { id -> navController.navigate(EditVehicleRoute(id)) },
                     onRecordOdometerClick = { id -> navController.navigate(RecordOdometerRoute(id)) },
                     onOdometerHistoryClick = { id -> navController.navigate(OdometerHistoryRoute(id)) },
+                    onComponentsClick = { id -> navController.navigate(ComponentListRoute(id)) },
                     onVehicleServicesClick = { id -> navController.navigate(VehicleServicesRoute(id)) },
                     onServiceDetailClick = { id -> navController.navigate(ServiceDetailRoute(id)) }
                 )
@@ -287,6 +292,35 @@ fun JejakRodaNavHost(
                     serviceRecordId = route.serviceRecordId,
                     onBackClick = { navController.popBackStack() },
                     onEditClick = { id -> navController.navigate(EditServiceRoute(id)) }
+                )
+            }
+
+            composable<ComponentListRoute> { entry ->
+                val route = entry.toRoute<ComponentListRoute>()
+                ComponentListScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onAddScheduleClick = { vid -> navController.navigate(ScheduleFormRoute(vid, null)) },
+                    onScheduleClick = { sid -> navController.navigate(ComponentDetailRoute(sid)) }
+                )
+            }
+
+            composable<ComponentDetailRoute> { entry ->
+                val route = entry.toRoute<ComponentDetailRoute>()
+                ComponentDetailScreen(
+                    scheduleId = route.scheduleId,
+                    onBackClick = { navController.popBackStack() },
+                    onEditScheduleClick = { vid, sid -> navController.navigate(ScheduleFormRoute(vid, sid)) },
+                    onRecordServiceClick = { vid -> navController.navigate(AddServiceRoute(vid)) }
+                )
+            }
+
+            composable<ScheduleFormRoute> { entry ->
+                val route = entry.toRoute<ScheduleFormRoute>()
+                ScheduleFormScreen(
+                    vehicleId = route.vehicleId,
+                    scheduleId = route.scheduleId,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 

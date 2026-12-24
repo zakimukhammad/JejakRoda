@@ -79,6 +79,7 @@ fun VehicleDetailScreen(
     onEditClick: (String) -> Unit,
     onRecordOdometerClick: (String) -> Unit,
     onOdometerHistoryClick: (String) -> Unit,
+    onComponentsClick: (String) -> Unit,
     onVehicleServicesClick: (String) -> Unit,
     onServiceDetailClick: (String) -> Unit,
     viewModel: VehicleDetailViewModel = koinViewModel(parameters = { parametersOf(vehicleId) })
@@ -258,7 +259,7 @@ fun VehicleDetailScreen(
                                     color = JejakRodaTheme.colors.onHeroContainer.copy(alpha = 0.8f)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
-                                MaintenanceStatusBadge(status = MaintenanceStatus.NORMAL)
+                                MaintenanceStatusBadge(status = uiState.worstMaintenanceStatus)
                             }
                         }
                     }
@@ -301,7 +302,7 @@ fun VehicleDetailScreen(
                     )
 
                     val menuItems = buildList {
-                        add(Triple("Komponen", Icons.Rounded.Build) { showComingSoon("Komponen & Jadwal (Phase 5)") })
+                        add(Triple("Komponen (${uiState.componentCount})", Icons.Rounded.Build) { onComponentsClick(vehicle.id) })
                         add(Triple("Odometer", Icons.Rounded.Speed) { onOdometerHistoryClick(vehicle.id) })
                         add(Triple("Servis", Icons.Rounded.History) { onVehicleServicesClick(vehicle.id) })
                         add(Triple("Pengeluaran", Icons.Rounded.AccountBalanceWallet) { showComingSoon("Pengeluaran (Phase 7)") })

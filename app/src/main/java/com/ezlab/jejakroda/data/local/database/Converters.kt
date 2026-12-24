@@ -1,8 +1,10 @@
 package com.ezlab.jejakroda.data.local.database
 
 import androidx.room.TypeConverter
+import com.ezlab.jejakroda.domain.model.ComponentCategory
 import com.ezlab.jejakroda.domain.model.ConditionStatus
 import com.ezlab.jejakroda.domain.model.ExpenseSourceType
+import com.ezlab.jejakroda.domain.model.MaintenanceActionType
 import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
 import com.ezlab.jejakroda.domain.model.MediaOwnerType
 import com.ezlab.jejakroda.domain.model.OdometerEntryType
@@ -67,4 +69,17 @@ class Converters {
 
     @TypeConverter
     fun toExpenseSourceType(value: String?): ExpenseSourceType? = value?.let(ExpenseSourceType::valueOf)
+
+    @TypeConverter
+    fun fromComponentCategory(value: ComponentCategory?): String? = value?.name
+
+    @TypeConverter
+    fun toComponentCategory(value: String?): ComponentCategory? = value?.let(ComponentCategory::valueOf)
+
+    @TypeConverter
+    fun fromMaintenanceActionType(value: MaintenanceActionType?): String? = value?.name
+
+    @TypeConverter
+    fun toMaintenanceActionType(value: String?): MaintenanceActionType? =
+        value?.let(MaintenanceActionType::valueOf)
 }
