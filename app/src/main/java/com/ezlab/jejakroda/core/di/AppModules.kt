@@ -8,22 +8,39 @@ import com.ezlab.jejakroda.core.common.DefaultDispatcherProvider
 import com.ezlab.jejakroda.core.common.DispatcherProvider
 import com.ezlab.jejakroda.core.common.SystemDateTimeProvider
 import com.ezlab.jejakroda.core.common.TimberAppLogger
+import com.ezlab.jejakroda.core.media.InternalMediaStorage
 import com.ezlab.jejakroda.data.datastore.PreferencesDataStoreManager
 import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
 import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
 import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
+import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
+import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.PreferencesRepository
+import com.ezlab.jejakroda.domain.repository.VehicleRepository
 import com.ezlab.jejakroda.domain.usecase.preferences.CompleteOnboardingUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.ObserveAppPreferencesUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.UpdateThemeModeUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.AddVehicleUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.ArchiveVehicleUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.DeleteVehicleUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.ObserveVehicleDetailUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.ObserveVehiclesUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.SetPrimaryVehicleUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.UpdateVehicleUseCase
+import com.ezlab.jejakroda.domain.usecase.vehicle.VehicleValidator
+import com.ezlab.jejakroda.feature.dashboard.DashboardViewModel
 import com.ezlab.jejakroda.feature.onboarding.OnboardingViewModel
 import com.ezlab.jejakroda.feature.onboarding.SplashViewModel
 import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
+import com.ezlab.jejakroda.feature.vehicle.VehicleDetailViewModel
+import com.ezlab.jejakroda.feature.vehicle.VehicleFormViewModel
+import com.ezlab.jejakroda.feature.vehicle.VehicleListViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -32,11 +49,15 @@ val coreModule = module {
     single<DispatcherProvider> { DefaultDispatcherProvider() }
     single<DateTimeProvider> { SystemDateTimeProvider() }
     single<AppLogger> { TimberAppLogger() }
+    single { InternalMediaStorage(androidContext(), get(), get(), get()) } bind MediaStorageRepository::class
 }
 
 val databaseModule = module {
     single { JejakRodaDatabase.create(androidContext()) }
     single { get<JejakRodaDatabase>().expenseCategoryDao() }
+    single { get<JejakRodaDatabase>().vehicleDao() }
+    single { get<JejakRodaDatabase>().odometerDao() }
+    single { get<JejakRodaDatabase>().mediaAttachmentDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
     singleOf(::PreferencesDataStoreManager)
@@ -44,18 +65,50 @@ val databaseModule = module {
 
 val repositoryModule = module {
     singleOf(::PreferencesRepositoryImpl) bind PreferencesRepository::class
+    singleOf(::VehicleRepositoryImpl) bind VehicleRepository::class
 }
 
 val useCaseModule = module {
     factoryOf(::ObserveAppPreferencesUseCase)
     factoryOf(::CompleteOnboardingUseCase)
     factoryOf(::UpdateThemeModeUseCase)
+
+    factoryOf(::VehicleValidator)
+    factoryOf(::ObserveVehiclesUseCase)
+    factoryOf(::ObserveVehicleDetailUseCase)
+    factoryOf(::AddVehicleUseCase)
+    factoryOf(::UpdateVehicleUseCase)
+    factoryOf(::SetPrimaryVehicleUseCase)
+    factoryOf(::ArchiveVehicleUseCase)
+    factoryOf(::DeleteVehicleUseCase)
 }
 
 val viewModelModule = module {
     viewModelOf(::SplashViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::FoundationSettingsViewModel)
+    viewModelOf(::DashboardViewModel)
+    viewModelOf(::VehicleListViewModel)
+    viewModel { (vehicleId: String?) ->
+        VehicleFormViewModel(
+            vehicleId = vehicleId,
+            vehicleRepository = get(),
+            addVehicleUseCase = get(),
+            updateVehicleUseCase = get(),
+            validator = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (vehicleId: String) ->
+        VehicleDetailViewModel(
+            vehicleId = vehicleId,
+            observeVehicleDetailUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            setPrimaryVehicleUseCase = get(),
+            archiveVehicleUseCase = get(),
+            deleteVehicleUseCase = get()
+        )
+    }
 }
 
 val allAppModules = listOf(

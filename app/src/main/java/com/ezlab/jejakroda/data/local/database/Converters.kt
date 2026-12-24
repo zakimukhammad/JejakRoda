@@ -3,6 +3,7 @@ package com.ezlab.jejakroda.data.local.database
 import androidx.room.TypeConverter
 import com.ezlab.jejakroda.domain.model.ConditionStatus
 import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
+import com.ezlab.jejakroda.domain.model.MediaOwnerType
 import com.ezlab.jejakroda.domain.model.OdometerEntryType
 import com.ezlab.jejakroda.domain.model.ServiceType
 import com.ezlab.jejakroda.domain.model.VehicleType
@@ -46,4 +47,10 @@ class Converters {
 
     @TypeConverter
     fun toServiceType(value: String?): ServiceType? = value?.let(ServiceType::valueOf)
+
+    @TypeConverter
+    fun fromMediaOwnerType(value: MediaOwnerType?): String? = value?.name
+
+    @TypeConverter
+    fun toMediaOwnerType(value: String?): MediaOwnerType? = value?.let(MediaOwnerType::valueOf)
 }

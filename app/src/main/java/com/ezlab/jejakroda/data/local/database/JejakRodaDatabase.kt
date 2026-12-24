@@ -7,11 +7,20 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
+import com.ezlab.jejakroda.data.local.dao.MediaAttachmentDao
+import com.ezlab.jejakroda.data.local.dao.OdometerDao
+import com.ezlab.jejakroda.data.local.dao.VehicleDao
 import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
+import com.ezlab.jejakroda.data.local.entity.MediaAttachmentEntity
+import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 
 @Database(
     entities = [
-        ExpenseCategoryEntity::class
+        ExpenseCategoryEntity::class,
+        VehicleEntity::class,
+        OdometerLogEntity::class,
+        MediaAttachmentEntity::class
     ],
     version = 1,
     exportSchema = true
@@ -20,6 +29,9 @@ import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
 abstract class JejakRodaDatabase : RoomDatabase() {
 
     abstract fun expenseCategoryDao(): ExpenseCategoryDao
+    abstract fun vehicleDao(): VehicleDao
+    abstract fun odometerDao(): OdometerDao
+    abstract fun mediaAttachmentDao(): MediaAttachmentDao
 
     companion object {
         const val DATABASE_NAME = "jejak_roda.db"

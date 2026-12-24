@@ -24,6 +24,15 @@ data object DashboardRoute
 data object VehiclesRoute
 
 @Serializable
+data object AddVehicleRoute
+
+@Serializable
+data class EditVehicleRoute(val vehicleId: String)
+
+@Serializable
+data class VehicleDetailRoute(val vehicleId: String)
+
+@Serializable
 data object HistoryRoute
 
 @Serializable

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,20 +38,21 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.ezlab.jejakroda.BuildConfig
 import com.ezlab.jejakroda.R
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaEmptyState
-import com.ezlab.jejakroda.core.designsystem.component.JejakRodaHeroCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaInlineBanner
-import com.ezlab.jejakroda.core.designsystem.component.MaintenanceProgressBar
-import com.ezlab.jejakroda.core.designsystem.component.MaintenanceStatusBadge
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
-import com.ezlab.jejakroda.domain.model.MaintenanceStatus
 import com.ezlab.jejakroda.domain.model.ThemeMode
+import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
 import com.ezlab.jejakroda.feature.onboarding.OnboardingScreen
 import com.ezlab.jejakroda.feature.onboarding.SplashScreen
 import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
+import com.ezlab.jejakroda.feature.vehicle.VehicleDetailScreen
+import com.ezlab.jejakroda.feature.vehicle.VehicleFormScreen
+import com.ezlab.jejakroda.feature.vehicle.VehicleListScreen
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -147,14 +147,56 @@ fun JejakRodaNavHost(
             }
 
             composable<DashboardRoute> {
-                FoundationDashboardPlaceholder()
+                DashboardScreen(
+                    onAddVehicleClick = { navController.navigate(AddVehicleRoute) },
+                    onVehicleClick = { id -> navController.navigate(VehicleDetailRoute(id)) },
+                    onViewRemindersClick = {
+                        navController.navigate(RemindersRoute) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
             }
 
             composable<VehiclesRoute> {
-                FoundationModulePlaceholder(
-                    title = stringResource(R.string.nav_vehicles),
-                    icon = Icons.Rounded.DirectionsCar,
-                    phaseHint = "Phase 2 — Manajemen Multi-Kendaraan"
+                VehicleListScreen(
+                    onAddVehicleClick = { navController.navigate(AddVehicleRoute) },
+                    onVehicleClick = { id -> navController.navigate(VehicleDetailRoute(id)) },
+                    onEditVehicleClick = { id -> navController.navigate(EditVehicleRoute(id)) }
+                )
+            }
+
+            composable<AddVehicleRoute> {
+                VehicleFormScreen(
+                    vehicleId = null,
+                    onBackClick = { navController.popBackStack() },
+                    onSaved = { savedId ->
+                        navController.navigate(VehicleDetailRoute(savedId)) {
+                            popUpTo<AddVehicleRoute> { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable<EditVehicleRoute> { entry ->
+                val route = entry.toRoute<EditVehicleRoute>()
+                VehicleFormScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+
+            composable<VehicleDetailRoute> { entry ->
+                val route = entry.toRoute<VehicleDetailRoute>()
+                VehicleDetailScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onEditClick = { id -> navController.navigate(EditVehicleRoute(id)) }
                 )
             }
 
@@ -176,68 +218,6 @@ fun JejakRodaNavHost(
 
             composable<SettingsRoute> {
                 FoundationSettingsScreen()
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FoundationDashboardPlaceholder() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-    ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium
-                )
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background
-            )
-        )
-        Column(
-            modifier = Modifier.padding(JejakRodaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(JejakRodaTheme.spacing.md)
-        ) {
-            JejakRodaHeroCard {
-                Text(
-                    text = stringResource(R.string.app_tagline),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = JejakRodaTheme.colors.brandAccent
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Fondasi Jejak Roda Siap",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = JejakRodaTheme.colors.onHeroContainer
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Arsitektur Clean Architecture, Room, Koin, DataStore, dan Design System aktif tanpa login & 100% offline.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = JejakRodaTheme.colors.onHeroContainer.copy(alpha = 0.85f)
-                )
-            }
-
-            JejakRodaCard {
-                Text(
-                    text = "Pratinjau Status Perawatan",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(JejakRodaTheme.spacing.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MaintenanceStatusBadge(status = MaintenanceStatus.NORMAL)
-                    MaintenanceStatusBadge(status = MaintenanceStatus.APPROACHING)
-                    MaintenanceStatusBadge(status = MaintenanceStatus.DUE)
-                    MaintenanceStatusBadge(status = MaintenanceStatus.OVERDUE)
-                }
-                Spacer(modifier = Modifier.height(JejakRodaTheme.spacing.sm))
-                MaintenanceProgressBar(progress = 0.72f, status = MaintenanceStatus.NORMAL)
             }
         }
     }

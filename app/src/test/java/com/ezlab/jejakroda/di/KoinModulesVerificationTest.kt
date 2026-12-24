@@ -6,9 +6,13 @@ import com.ezlab.jejakroda.core.di.databaseModule
 import com.ezlab.jejakroda.core.di.repositoryModule
 import com.ezlab.jejakroda.core.di.useCaseModule
 import com.ezlab.jejakroda.core.di.viewModelModule
+import com.ezlab.jejakroda.feature.vehicle.VehicleDetailViewModel
+import com.ezlab.jejakroda.feature.vehicle.VehicleFormViewModel
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
+import org.koin.test.verify.definition
+import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 
 class KoinModulesVerificationTest {
@@ -26,7 +30,11 @@ class KoinModulesVerificationTest {
             )
         }
         combinedModule.verify(
-            extraTypes = listOf(Context::class)
+            extraTypes = listOf(Context::class),
+            injections = injectedParameters(
+                definition<VehicleFormViewModel>(String::class),
+                definition<VehicleDetailViewModel>(String::class)
+            )
         )
     }
 }
