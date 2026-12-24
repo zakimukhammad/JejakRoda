@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="midnight_navy">#FF0F172A</color>
+    <color name="logo_navy_bg">#FF111B27</color>
     <color name="lime_green">#FF84CC16</color>
     <color name="white">#FFFFFFFF</color>
     <color name="dark_gray">#FF475569</color>
