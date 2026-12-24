@@ -2,9 +2,11 @@ package com.ezlab.jejakroda.data.local.database
 
 import androidx.room.TypeConverter
 import com.ezlab.jejakroda.domain.model.ConditionStatus
+import com.ezlab.jejakroda.domain.model.ExpenseSourceType
 import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
 import com.ezlab.jejakroda.domain.model.MediaOwnerType
 import com.ezlab.jejakroda.domain.model.OdometerEntryType
+import com.ezlab.jejakroda.domain.model.ServiceItemType
 import com.ezlab.jejakroda.domain.model.ServiceType
 import com.ezlab.jejakroda.domain.model.VehicleType
 import java.time.LocalDate
@@ -53,4 +55,16 @@ class Converters {
 
     @TypeConverter
     fun toMediaOwnerType(value: String?): MediaOwnerType? = value?.let(MediaOwnerType::valueOf)
+
+    @TypeConverter
+    fun fromServiceItemType(value: ServiceItemType?): String? = value?.name
+
+    @TypeConverter
+    fun toServiceItemType(value: String?): ServiceItemType? = value?.let(ServiceItemType::valueOf)
+
+    @TypeConverter
+    fun fromExpenseSourceType(value: ExpenseSourceType?): String? = value?.name
+
+    @TypeConverter
+    fun toExpenseSourceType(value: String?): ExpenseSourceType? = value?.let(ExpenseSourceType::valueOf)
 }

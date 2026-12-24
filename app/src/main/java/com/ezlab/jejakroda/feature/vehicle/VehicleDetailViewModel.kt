@@ -3,9 +3,13 @@ package com.ezlab.jejakroda.feature.vehicle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ezlab.jejakroda.core.common.AppResult
+import com.ezlab.jejakroda.domain.model.CurrencyCode
 import com.ezlab.jejakroda.domain.model.DistanceUnit
+import com.ezlab.jejakroda.domain.model.ServiceFilter
+import com.ezlab.jejakroda.domain.model.ServiceRecord
 import com.ezlab.jejakroda.domain.model.Vehicle
 import com.ezlab.jejakroda.domain.usecase.preferences.ObserveAppPreferencesUseCase
+import com.ezlab.jejakroda.domain.usecase.service.ObserveServiceHistoryUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.ArchiveVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.DeleteVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.ObserveVehicleDetailUseCase
@@ -23,6 +27,8 @@ data class VehicleDetailUiState(
     val isLoading: Boolean = true,
     val vehicle: Vehicle? = null,
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
+    val currencyCode: CurrencyCode = CurrencyCode.IDR,
+    val recentServices: List<ServiceRecord> = emptyList(),
     val showDeleteDialog: Boolean = false
 )
 
@@ -34,6 +40,7 @@ sealed interface VehicleDetailUiEffect {
 class VehicleDetailViewModel(
     private val vehicleId: String,
     observeVehicleDetailUseCase: ObserveVehicleDetailUseCase,
+    observeServiceHistoryUseCase: ObserveServiceHistoryUseCase,
     observeAppPreferencesUseCase: ObserveAppPreferencesUseCase,
     private val setPrimaryVehicleUseCase: SetPrimaryVehicleUseCase,
     private val archiveVehicleUseCase: ArchiveVehicleUseCase,
@@ -47,13 +54,16 @@ class VehicleDetailViewModel(
 
     val uiState: StateFlow<VehicleDetailUiState> = combine(
         observeVehicleDetailUseCase(vehicleId),
+        observeServiceHistoryUseCase(ServiceFilter(vehicleId = vehicleId)),
         observeAppPreferencesUseCase(),
         showDeleteDialog
-    ) { vehicle, prefs, deleteDialog ->
+    ) { vehicle, serviceSummary, prefs, deleteDialog ->
         VehicleDetailUiState(
             isLoading = false,
             vehicle = vehicle,
             distanceUnit = prefs.distanceUnit,
+            currencyCode = prefs.currencyCode,
+            recentServices = serviceSummary.records.take(3),
             showDeleteDialog = deleteDialog
         )
     }.stateIn(

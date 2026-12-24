@@ -7,12 +7,17 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
+import com.ezlab.jejakroda.data.local.dao.ExpenseDao
 import com.ezlab.jejakroda.data.local.dao.MediaAttachmentDao
 import com.ezlab.jejakroda.data.local.dao.OdometerDao
+import com.ezlab.jejakroda.data.local.dao.ServiceDao
 import com.ezlab.jejakroda.data.local.dao.VehicleDao
 import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
+import com.ezlab.jejakroda.data.local.entity.ExpenseEntity
 import com.ezlab.jejakroda.data.local.entity.MediaAttachmentEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
+import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
+import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 
 @Database(
@@ -20,7 +25,10 @@ import com.ezlab.jejakroda.data.local.entity.VehicleEntity
         ExpenseCategoryEntity::class,
         VehicleEntity::class,
         OdometerLogEntity::class,
-        MediaAttachmentEntity::class
+        MediaAttachmentEntity::class,
+        ServiceRecordEntity::class,
+        ServiceRecordItemEntity::class,
+        ExpenseEntity::class
     ],
     version = 1,
     exportSchema = true
@@ -32,6 +40,8 @@ abstract class JejakRodaDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
     abstract fun odometerDao(): OdometerDao
     abstract fun mediaAttachmentDao(): MediaAttachmentDao
+    abstract fun serviceDao(): ServiceDao
+    abstract fun expenseDao(): ExpenseDao
 
     companion object {
         const val DATABASE_NAME = "jejak_roda.db"

@@ -16,11 +16,13 @@ import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
 import com.ezlab.jejakroda.data.repository.OdometerRepositoryImpl
 import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
+import com.ezlab.jejakroda.data.repository.ServiceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.OdometerRepository
 import com.ezlab.jejakroda.domain.repository.PreferencesRepository
+import com.ezlab.jejakroda.domain.repository.ServiceRepository
 import com.ezlab.jejakroda.domain.repository.VehicleRepository
 import com.ezlab.jejakroda.domain.usecase.odometer.CorrectOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.odometer.DeleteOdometerLogUseCase
@@ -30,6 +32,11 @@ import com.ezlab.jejakroda.domain.usecase.odometer.ResetOdometerUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.CompleteOnboardingUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.ObserveAppPreferencesUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.UpdateThemeModeUseCase
+import com.ezlab.jejakroda.domain.usecase.service.DeleteServiceRecordUseCase
+import com.ezlab.jejakroda.domain.usecase.service.ObserveMonthlyExpenseUseCase
+import com.ezlab.jejakroda.domain.usecase.service.ObserveServiceDetailUseCase
+import com.ezlab.jejakroda.domain.usecase.service.ObserveServiceHistoryUseCase
+import com.ezlab.jejakroda.domain.usecase.service.SaveServiceRecordUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.AddVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.ArchiveVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.DeleteVehicleUseCase
@@ -43,6 +50,9 @@ import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
 import com.ezlab.jejakroda.feature.odometer.RecordOdometerViewModel
 import com.ezlab.jejakroda.feature.onboarding.OnboardingViewModel
 import com.ezlab.jejakroda.feature.onboarding.SplashViewModel
+import com.ezlab.jejakroda.feature.service.ServiceDetailViewModel
+import com.ezlab.jejakroda.feature.service.ServiceFormViewModel
+import com.ezlab.jejakroda.feature.service.ServiceHistoryViewModel
 import com.ezlab.jejakroda.feature.settings.FoundationSettingsViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleDetailViewModel
 import com.ezlab.jejakroda.feature.vehicle.VehicleFormViewModel
@@ -68,6 +78,8 @@ val databaseModule = module {
     single { get<JejakRodaDatabase>().vehicleDao() }
     single { get<JejakRodaDatabase>().odometerDao() }
     single { get<JejakRodaDatabase>().mediaAttachmentDao() }
+    single { get<JejakRodaDatabase>().serviceDao() }
+    single { get<JejakRodaDatabase>().expenseDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
     singleOf(::PreferencesDataStoreManager)
@@ -77,6 +89,7 @@ val repositoryModule = module {
     singleOf(::PreferencesRepositoryImpl) bind PreferencesRepository::class
     singleOf(::VehicleRepositoryImpl) bind VehicleRepository::class
     singleOf(::OdometerRepositoryImpl) bind OdometerRepository::class
+    singleOf(::ServiceRepositoryImpl) bind ServiceRepository::class
 }
 
 val useCaseModule = module {
@@ -99,6 +112,12 @@ val useCaseModule = module {
     factoryOf(::CorrectOdometerUseCase)
     factoryOf(::ResetOdometerUseCase)
     factoryOf(::DeleteOdometerLogUseCase)
+
+    factoryOf(::ObserveServiceHistoryUseCase)
+    factoryOf(::ObserveServiceDetailUseCase)
+    factoryOf(::ObserveMonthlyExpenseUseCase)
+    factoryOf(::SaveServiceRecordUseCase)
+    factoryOf(::DeleteServiceRecordUseCase)
 }
 
 val viewModelModule = module {
@@ -121,6 +140,7 @@ val viewModelModule = module {
         VehicleDetailViewModel(
             vehicleId = vehicleId,
             observeVehicleDetailUseCase = get(),
+            observeServiceHistoryUseCase = get(),
             observeAppPreferencesUseCase = get(),
             setPrimaryVehicleUseCase = get(),
             archiveVehicleUseCase = get(),
@@ -145,6 +165,33 @@ val viewModelModule = module {
             observeAppPreferencesUseCase = get(),
             correctOdometerUseCase = get(),
             deleteOdometerLogUseCase = get()
+        )
+    }
+    viewModel { (initialVehicleId: String?) ->
+        ServiceHistoryViewModel(
+            initialVehicleId = initialVehicleId,
+            observeVehiclesUseCase = get(),
+            observeServiceHistoryUseCase = get(),
+            observeAppPreferencesUseCase = get()
+        )
+    }
+    viewModel { (editRecordId: String?, initialVehicleId: String?) ->
+        ServiceFormViewModel(
+            editRecordId = editRecordId,
+            initialVehicleId = initialVehicleId,
+            observeVehiclesUseCase = get(),
+            serviceRepository = get(),
+            saveServiceRecordUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (serviceRecordId: String) ->
+        ServiceDetailViewModel(
+            serviceRecordId = serviceRecordId,
+            observeServiceDetailUseCase = get(),
+            observeVehiclesUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            deleteServiceRecordUseCase = get()
         )
     }
 }

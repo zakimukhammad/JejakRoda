@@ -53,8 +53,8 @@ import com.ezlab.jejakroda.core.designsystem.component.JejakRodaHeroCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaLoadingSkeleton
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.domain.model.VehicleType
+import com.ezlab.jejakroda.feature.service.displayLabel
 import com.ezlab.jejakroda.feature.vehicle.displayLabel
-import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,20 +62,15 @@ import org.koin.androidx.compose.koinViewModel
 fun DashboardScreen(
     onAddVehicleClick: () -> Unit,
     onRecordOdometerClick: (String?) -> Unit,
+    onRecordServiceClick: (String?) -> Unit,
+    onServiceClick: (String) -> Unit,
     onVehicleClick: (String) -> Unit,
     onViewRemindersClick: () -> Unit,
     viewModel: DashboardViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     var scopeMenuExpanded by remember { mutableStateOf(false) }
-
-    val showComingSoon: (String) -> Unit = { name ->
-        scope.launch {
-            snackbarHostState.showSnackbar("Shortcut $name akan aktif di tahap berikutnya.")
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -205,7 +200,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             label = "Servis",
                             icon = Icons.Rounded.Build,
-                            onClick = { showComingSoon("Catat Servis (Phase 4)") },
+                            onClick = { onRecordServiceClick(featured?.id) },
                             modifier = Modifier.weight(1f)
                         )
                         QuickActionButton(
@@ -273,6 +268,39 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.headlineMedium,
                             color = JejakRodaTheme.colors.textPrimary
                         )
+                    }
+
+                    // Aktivitas Servis Terakhir
+                    if (uiState.recentServices.isNotEmpty()) {
+                        Text(
+                            text = "Aktivitas Servis Terakhir",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        val namesById = uiState.vehicles.associate { it.id to it.name }
+                        uiState.recentServices.forEach { srv ->
+                            JejakRodaCard(onClick = { onServiceClick(srv.id) }) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = srv.serviceType.displayLabel(),
+                                            style = MaterialTheme.typography.titleSmall
+                                        )
+                                        Text(
+                                            text = "${namesById[srv.vehicleId].orEmpty()} • ${Formatters.formatShortDate(srv.serviceDate)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = JejakRodaTheme.colors.textSecondary
+                                        )
+                                    }
+                                    Text(
+                                        text = Formatters.formatCurrency(srv.totalCost, uiState.currencyCode),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     // Ringkasan Kendaraan Aktif

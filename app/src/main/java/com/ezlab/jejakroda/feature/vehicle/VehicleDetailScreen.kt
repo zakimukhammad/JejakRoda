@@ -65,6 +65,7 @@ import com.ezlab.jejakroda.core.designsystem.component.MaintenanceStatusBadge
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.domain.model.MaintenanceStatus
 import com.ezlab.jejakroda.domain.model.VehicleType
+import com.ezlab.jejakroda.feature.service.displayLabel
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -78,6 +79,8 @@ fun VehicleDetailScreen(
     onEditClick: (String) -> Unit,
     onRecordOdometerClick: (String) -> Unit,
     onOdometerHistoryClick: (String) -> Unit,
+    onVehicleServicesClick: (String) -> Unit,
+    onServiceDetailClick: (String) -> Unit,
     viewModel: VehicleDetailViewModel = koinViewModel(parameters = { parametersOf(vehicleId) })
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -300,7 +303,7 @@ fun VehicleDetailScreen(
                     val menuItems = buildList {
                         add(Triple("Komponen", Icons.Rounded.Build) { showComingSoon("Komponen & Jadwal (Phase 5)") })
                         add(Triple("Odometer", Icons.Rounded.Speed) { onOdometerHistoryClick(vehicle.id) })
-                        add(Triple("Servis", Icons.Rounded.History) { showComingSoon("Riwayat Servis (Phase 4)") })
+                        add(Triple("Servis", Icons.Rounded.History) { onVehicleServicesClick(vehicle.id) })
                         add(Triple("Pengeluaran", Icons.Rounded.AccountBalanceWallet) { showComingSoon("Pengeluaran (Phase 7)") })
                         add(Triple("Dokumen", Icons.Rounded.Description) { showComingSoon("Dokumen Kendaraan (Phase 7)") })
                         add(Triple("Checklist", Icons.Rounded.Checklist) { showComingSoon("Checklist Pemeriksaan (Phase 8)") })
@@ -324,6 +327,38 @@ fun VehicleDetailScreen(
                             }
                             if (rowItems.size == 1) {
                                 Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    // Buku Servis Digital (3 Servis Terbaru)
+                    if (uiState.recentServices.isNotEmpty()) {
+                        Text(
+                            text = "Buku Servis Digital (Terbaru)",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        uiState.recentServices.forEach { srv ->
+                            JejakRodaCard(onClick = { onServiceDetailClick(srv.id) }) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = srv.serviceType.displayLabel(),
+                                            style = MaterialTheme.typography.titleSmall
+                                        )
+                                        Text(
+                                            text = "${Formatters.formatShortDate(srv.serviceDate)} • ${Formatters.formatDistance(srv.odometerKm, uiState.distanceUnit)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = JejakRodaTheme.colors.textSecondary
+                                        )
+                                    }
+                                    Text(
+                                        text = Formatters.formatCurrency(srv.totalCost, uiState.currencyCode),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                             }
                         }
                     }
