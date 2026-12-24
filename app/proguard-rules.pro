@@ -1,21 +1,43 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Jejak Roda — R8 / ProGuard Rules (Release V1.0)
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep Kotlinx Serialization DTOs (Backup & Type-Safe Navigation Routes)
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.ezlab.jejakroda.data.backup.**$$serializer { *; }
+-keepclassmembers class com.ezlab.jejakroda.data.backup.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.ezlab.jejakroda.data.backup.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.ezlab.jejakroda.core.navigation.**$$serializer { *; }
+-keepclassmembers class com.ezlab.jejakroda.core.navigation.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.ezlab.jejakroda.core.navigation.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep Domain Enums (Room TypeConverters & Backup Serialization)
+-keep enum com.ezlab.jejakroda.domain.model.** { *; }
+
+# Keep Room Database & Entities
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class *
+-dontwarn androidx.room.paging.**
+
+# Keep WorkManager Workers
+-keep class * extends androidx.work.CoroutineWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters, ...);
+}
+
+# Keep Line Numbers for Crash Stack Traces
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
