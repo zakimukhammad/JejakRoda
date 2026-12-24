@@ -1,0 +1,45 @@
+package com.ezlab.jejakroda.core.navigation
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.ezlab.jejakroda.R
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object SplashRoute
+
+@Serializable
+data object OnboardingRoute
+
+@Serializable
+data object DashboardRoute
+
+@Serializable
+data object VehiclesRoute
+
+@Serializable
+data object HistoryRoute
+
+@Serializable
+data object RemindersRoute
+
+@Serializable
+data object SettingsRoute
+
+enum class BottomNavTab(
+    val route: Any,
+    @StringRes val labelRes: Int,
+    val icon: ImageVector
+) {
+    DASHBOARD(DashboardRoute, R.string.nav_dashboard, Icons.Rounded.Home),
+    VEHICLES(VehiclesRoute, R.string.nav_vehicles, Icons.Rounded.DirectionsCar),
+    HISTORY(HistoryRoute, R.string.nav_history, Icons.Rounded.History),
+    REMINDERS(RemindersRoute, R.string.nav_reminders, Icons.Rounded.Notifications),
+    SETTINGS(SettingsRoute, R.string.nav_settings, Icons.Rounded.Settings)
+}

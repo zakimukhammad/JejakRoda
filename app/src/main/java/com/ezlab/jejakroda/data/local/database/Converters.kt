@@ -1,0 +1,49 @@
+package com.ezlab.jejakroda.data.local.database
+
+import androidx.room.TypeConverter
+import com.ezlab.jejakroda.domain.model.ConditionStatus
+import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
+import com.ezlab.jejakroda.domain.model.OdometerEntryType
+import com.ezlab.jejakroda.domain.model.ServiceType
+import com.ezlab.jejakroda.domain.model.VehicleType
+import java.time.LocalDate
+
+class Converters {
+    @TypeConverter
+    fun fromLocalDate(value: LocalDate?): String? = value?.toString()
+
+    @TypeConverter
+    fun toLocalDate(value: String?): LocalDate? = value?.let(LocalDate::parse)
+
+    @TypeConverter
+    fun fromVehicleType(value: VehicleType?): String? = value?.name
+
+    @TypeConverter
+    fun toVehicleType(value: String?): VehicleType? = value?.let(VehicleType::valueOf)
+
+    @TypeConverter
+    fun fromMaintenanceTrackingMode(value: MaintenanceTrackingMode?): String? = value?.name
+
+    @TypeConverter
+    fun toMaintenanceTrackingMode(value: String?): MaintenanceTrackingMode? =
+        value?.let(MaintenanceTrackingMode::valueOf)
+
+    @TypeConverter
+    fun fromConditionStatus(value: ConditionStatus?): String? = value?.name
+
+    @TypeConverter
+    fun toConditionStatus(value: String?): ConditionStatus? = value?.let(ConditionStatus::valueOf)
+
+    @TypeConverter
+    fun fromOdometerEntryType(value: OdometerEntryType?): String? = value?.name
+
+    @TypeConverter
+    fun toOdometerEntryType(value: String?): OdometerEntryType? =
+        value?.let(OdometerEntryType::valueOf)
+
+    @TypeConverter
+    fun fromServiceType(value: ServiceType?): String? = value?.name
+
+    @TypeConverter
+    fun toServiceType(value: String?): ServiceType? = value?.let(ServiceType::valueOf)
+}

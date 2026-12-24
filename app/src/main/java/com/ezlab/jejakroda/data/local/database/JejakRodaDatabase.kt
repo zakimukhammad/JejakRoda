@@ -1,0 +1,73 @@
+package com.ezlab.jejakroda.data.local.database
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
+import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
+
+@Database(
+    entities = [
+        ExpenseCategoryEntity::class
+    ],
+    version = 1,
+    exportSchema = true
+)
+@TypeConverters(Converters::class)
+abstract class JejakRodaDatabase : RoomDatabase() {
+
+    abstract fun expenseCategoryDao(): ExpenseCategoryDao
+
+    companion object {
+        const val DATABASE_NAME = "jejak_roda.db"
+
+        fun create(context: Context): JejakRodaDatabase {
+            return Room.databaseBuilder(
+                context.applicationContext,
+                JejakRodaDatabase::class.java,
+                DATABASE_NAME
+            )
+                .addCallback(DatabaseCallback())
+                // DILARANG menggunakan fallbackToDestructiveMigration() untuk melindungi data pengguna
+                .build()
+        }
+    }
+
+    private class DatabaseCallback : Callback() {
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            super.onOpen(db)
+            db.execSQL("PRAGMA foreign_keys = ON;")
+        }
+
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            super.onCreate(db)
+            prepopulateExpenseCategories(db)
+        }
+
+        private fun prepopulateExpenseCategories(db: SupportSQLiteDatabase) {
+            val defaults = listOf(
+                arrayOf("cat-routine-service-0001", "ROUTINE_SERVICE", "Servis Rutin", "build", "#0F172A", 1, 0, 1),
+                arrayOf("cat-spare-parts-0002", "SPARE_PARTS", "Suku Cadang", "settings", "#84CC16", 1, 0, 2),
+                arrayOf("cat-repair-0003", "REPAIR", "Perbaikan", "handyman", "#EA580C", 1, 0, 3),
+                arrayOf("cat-fuel-0004", "FUEL", "Bahan Bakar", "local_gas_station", "#2563EB", 1, 0, 4),
+                arrayOf("cat-tax-0005", "TAX", "Pajak", "receipt_long", "#7C3AED", 1, 0, 5),
+                arrayOf("cat-insurance-0006", "INSURANCE", "Asuransi", "verified_user", "#0D9488", 1, 0, 6),
+                arrayOf("cat-administration-0007", "ADMINISTRATION", "Biaya Administrasi", "description", "#D97706", 1, 0, 7),
+                arrayOf("cat-other-0008", "OTHER", "Lainnya", "more_horiz", "#64748B", 1, 0, 8)
+            )
+            defaults.forEach { row ->
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO expense_categories
+                    (id, code, name, icon_name, color_hex, is_system_default, is_archived, sort_order)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """.trimIndent(),
+                    row
+                )
+            }
+        }
+    }
+}

@@ -1,3 +1,46 @@
 <resources>
     <string name="app_name">Jejak Roda</string>
+    <string name="app_tagline">Catat. Rawat. Jalan Terus.</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_vehicles">Kendaraan</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_reminders">Pengingat</string>
+    <string name="nav_settings">Pengaturan</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Lewati</string>
+    <string name="onboarding_next">Lanjut</string>
+    <string name="onboarding_start">Mulai Sekarang</string>
+    <string name="onboarding_restore_backup">Pulihkan dari Backup</string>
+    <string name="onboarding_slide1_title">Buku Servis Digital Pribadi</string>
+    <string name="onboarding_slide1_desc">Catat kilometer, riwayat servis, dan nota perawatan untuk mobil, motor, hingga sepeda dalam satu tempat tanpa login.</string>
+    <string name="onboarding_slide2_title">Pengingat Perawatan Otomatis</string>
+    <string name="onboarding_slide2_desc">Pantau kondisi komponen berdasarkan kilometer maupun waktu dengan prinsip mana yang tercapai lebih dahulu.</string>
+    <string name="onboarding_slide3_title">100% Offline &amp; Data Milik Anda</string>
+    <string name="onboarding_slide3_desc">Seluruh data tersimpan aman di perangkat Anda tanpa internet, dilengkapi backup dan restore lokal kapan saja.</string>
+    <string name="onboarding_backup_coming_soon">Fitur Backup &amp; Restore akan tersedia pada tahap berikutnya.</string>
+
+    <!-- Status Perawatan -->
+    <string name="status_normal">Normal</string>
+    <string name="status_approaching">Segera</string>
+    <string name="status_due">Jatuh Tempo</string>
+    <string name="status_overdue">Terlambat</string>
+
+    <!-- Umum -->
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_confirm">Konfirmasi</string>
+    <string name="action_close">Tutup</string>
+    <string name="cd_clear_input">Hapus teks</string>
+    <string name="cd_dropdown_arrow">Pilih opsi</string>
+
+    <!-- Tema & Pengaturan Awal -->
+    <string name="settings_appearance_title">Tampilan Aplikasi</string>
+    <string name="theme_system">Ikuti Sistem</string>
+    <string name="theme_light">Tema Terang</string>
+    <string name="theme_dark">Tema Gelap</string>
+    <string name="settings_privacy_note">Seluruh data kendaraan Anda tersimpan 100% lokal di perangkat tanpa akun dan tanpa server eksternal.</string>
+    <string name="phase_placeholder_subtitle">Modul ini sedang disiapkan untuk tahap implementasi berikutnya sesuai rencana pengembangan Jejak Roda.</string>
 </resources>
