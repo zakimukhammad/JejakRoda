@@ -1,7 +1,6 @@
 package com.ezlab.jejakroda.data.local.database
 
 import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -16,8 +15,7 @@ class Migration1To2Test {
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
         InstrumentationRegistry.getInstrumentation(),
-        JejakRodaDatabase::class.java.canonicalName!!,
-        FrameworkSQLiteOpenHelperFactory()
+        JejakRodaDatabase::class.java
     )
 
     @Test

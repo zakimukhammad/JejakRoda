@@ -1,4 +1,4 @@
-# Jejak Roda — R8 / ProGuard Rules (Release V1.0)
+# Jejak Roda — R8 / ProGuard Rules (Release V1.1)
 
 # Keep Kotlinx Serialization DTOs (Backup & Type-Safe Navigation Routes)
 -keepattributes *Annotation*, InnerClasses

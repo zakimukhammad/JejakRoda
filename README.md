@@ -11,7 +11,7 @@ Aplikasi Android Native untuk mencatat, memantau, dan mengelola riwayat perawata
 - **Kategori:** Vehicle Maintenance Management / Personal Vehicle Journal
 - **Platform:** Android Native (Kotlin + Jetpack Compose)
 - **Application ID:** `com.ezlab.jejakroda`
-- **Versi Saat Ini:** `1.0.0` (MVP V1.0 — Release Candidate Verified)
+- **Versi Saat Ini:** `1.1.0` (`versionCode = 2` — Milestone 1 MVP & Milestone 2 V1.1 Selesai)
 - **Minimum SDK:** API 24 (Android 7.0 Nougat + Core Library Desugaring)
 - **Target / Compile SDK:** API 35 (Android 15)
 
@@ -36,9 +36,17 @@ Aplikasi Android Native untuk mencatat, memantau, dan mengelola riwayat perawata
 - **Backup & Restore Lokal:** Ekspor dan impor via Storage Access Framework (JSON atau ZIP lengkap dengan lampiran foto), pratinjau isi backup, mode *Merge* (idempotent berbasis UUID) dan *Replace All* secara atomik.
 - **Pengaturan Aplikasi:** Tema Terang / Gelap / Ikuti Sistem, preferensi notifikasi & jam pengingat, satuan jarak (km/mi), mata uang, dan kebijakan privasi offline.
 
+### V1.1 — Smart Ownership, Finance, Compliance & Reporting (Sudah Tersedia)
+- **Manajemen Pengeluaran Lengkap (`SCR-16`):** Segmen *Servis | Pengeluaran* di Tab Riwayat, 8 kategori bawaan + pengelolaan kategori kustom (*soft-archive* otomatis jika terpakai), grafik distribusi kategori (Compose Canvas), filter periode/kendaraan/kategori, serta badge anti-duplikasi untuk transaksi otomatis dari Servis & BBM.
+- **Manajemen Dokumen & Pengingat Pajak (`SCR-17`):** Pencatatan STNK, Pajak Kendaraan, Asuransi, dan dokumen lainnya lengkap dengan lampiran foto privat, tombol cepat **Perpanjang Dokumen** (+ catat biaya otomatis ke Pengeluaran), serta pengingat jatuh tempo terintegrasi di Reminder Hub & kanal notifikasi lokal `jejakroda_document`.
+- **Checklist Pemeriksaan Rutin (`SCR-18`):** Template pemeriksaan otomatis sesuai jenis kendaraan (Mobil/Motor/Sepeda) + poin kustom, 3 status kondisi (*Baik*, *Periksa*, *Perbaiki*), histori kondisi, dan tombol cepat *"Catat Servis"* untuk item perlu diperbaiki.
+- **Catatan Konsumsi BBM (`SCR-19` — Khusus Mobil & Motor):** Perhitungan metode *Full-to-Full Cumulative* (akumulasi pengisian parsial, pemutusan segmen terlewat, rata-rata *distance-weighted* `km/L` & `Rp/km`), grafik tren `km/L`, sinkronisasi odometer & pengeluaran 1:1, terisolasi dari Sepeda.
+- **Prediksi Jadwal Servis:** Estimasi tanggal servis berikutnya pada Detail Komponen berdasarkan rata-rata jarak tempuh harian 90 hari terakhir.
+- **Laporan Statistik & Ekspor PDF/CSV Offline (`SCR-20`):** KPI kepemilikan, grafik biaya bulanan, perbandingan biaya antar kendaraan, Top 5 komponen paling sering diganti, serta ekspor/bagikan PDF A4 multi-halaman dan CSV RFC 4180 (UTF-8 BOM).
+- **Backup Schema `v2` (Backward-Compatible V1.0):** Mencakup seluruh tabel V1.1 dengan upcaster otomatis dari file backup V1.0 (`schemaVersion = 1`).
+
 ### Roadmap Pengembangan Berikutnya
-- **V1.1 (Milestone 2):** Manajemen Pengeluaran lengkap + kategori kustom, Manajemen Dokumen Kendaraan (STNK, Pajak, Asuransi + pengingat jatuh tempo), Checklist Pemeriksaan Rutin, Catatan Konsumsi BBM (*Full-to-Full*, km/L, Rp/km), Prediksi Jadwal Servis, serta Laporan Statistik & Ekspor PDF/CSV.
-- **V2.0 (Milestone 3):** Estimasi biaya perawatan mendatang, Digital Service Book PDF khusus calon pembeli (*Resale-Ready*), QR Code kendaraan offline, dan Checklist perjalanan jauh (*Pre-Trip*).
+- **V2.0 (Milestone 3):** Estimasi biaya perawatan mendatang (proyeksi 3/6/12 bulan), Digital Service Book PDF khusus calon pembeli (*Resale-Ready*), QR Code kendaraan offline, dan Checklist perjalanan jauh (*Pre-Trip*).
 
 ---
 
@@ -142,6 +150,7 @@ Seluruh dokumen spesifikasi teknis dan desain tersimpan di folder [`docs/`](docs
 | [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md) | Strategi pengujian unit, database, integrasi, UI, dan skenario wajib |
 | [`docs/RISK_REGISTER.md`](docs/RISK_REGISTER.md) | Daftar risiko produk/teknis dan mitigasinya |
 | [`docs/RELEASE_NOTES_V1.0.md`](docs/RELEASE_NOTES_V1.0.md) | Catatan rilis, hasil pengujian, dan panduan build MVP V1.0 |
+| [`docs/RELEASE_NOTES_V1.1.md`](docs/RELEASE_NOTES_V1.1.md) | Catatan rilis, laporan pengujian, dan panduan build V1.1 (`1.1.0`) |
 
 ---
 
@@ -158,7 +167,7 @@ Seluruh dokumen spesifikasi teknis dan desain tersimpan di folder [`docs/`](docs
 | Phase 6 | Local Notification System, Reminder Hub & Core Settings | Selesai |
 | Phase 9A | Backup & Restore Lokal (JSON & ZIP + Foto) | Selesai |
 | Phase 10A | QA, R8 Release Build & Release Notes MVP V1.0 | Selesai |
-| Phase 7 | Expense & Document Management (`MIGRATION_1_2`) | Berikutnya (V1.1) |
-| Phase 8 | Checklist Pemeriksaan, Konsumsi BBM & Prediksi Servis (`MIGRATION_2_3`) | Terjadwal (V1.1) |
-| Phase 9B | Laporan Statistik, Ekspor PDF/CSV & Backup Schema v2 | Terjadwal (V1.1) |
-| Phase 10B | QA & Release V1.1 | Terjadwal (V1.1) |
+| Phase 7 | Expense & Document Management (`MIGRATION_1_2`) | Selesai |
+| Phase 8 | Checklist Pemeriksaan, Konsumsi BBM & Prediksi Servis (`MIGRATION_2_3`) | Selesai |
+| Phase 9B | Laporan Statistik, Ekspor PDF/CSV & Backup Schema `v2` | Selesai |
+| Phase 10B | QA, R8 Release Build & Release Notes V1.1 (`1.1.0`) | Selesai |
