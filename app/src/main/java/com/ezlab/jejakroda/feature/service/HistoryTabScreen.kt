@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -40,6 +44,7 @@ fun HistoryTabScreen(
     onAddServiceClick: (String?) -> Unit,
     onServiceClick: (String) -> Unit,
     onOpenFuelLog: (String) -> Unit = {},
+    onOpenReportClick: () -> Unit = {},
     onAddVehicleClick: () -> Unit
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
@@ -52,6 +57,14 @@ fun HistoryTabScreen(
                         text = stringResource(R.string.nav_history),
                         style = MaterialTheme.typography.headlineMedium
                     )
+                },
+                actions = {
+                    IconButton(onClick = onOpenReportClick) {
+                        Icon(
+                            imageVector = Icons.Rounded.Assessment,
+                            contentDescription = "Laporan & Statistik"
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background

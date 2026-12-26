@@ -11,8 +11,10 @@ import com.ezlab.jejakroda.core.common.DateTimeProvider
 import com.ezlab.jejakroda.core.common.DispatcherProvider
 import com.ezlab.jejakroda.data.local.dao.BackupDao
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
+import com.ezlab.jejakroda.data.local.entity.ChecklistItemEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseEntity
+import com.ezlab.jejakroda.data.local.entity.FuelLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceComponentEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceScheduleEntity
@@ -21,13 +23,17 @@ import com.ezlab.jejakroda.data.local.entity.NotificationSettingEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleChecklistEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleDocumentEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 import com.ezlab.jejakroda.domain.model.BackupFormat
 import com.ezlab.jejakroda.domain.model.BackupSummary
+import com.ezlab.jejakroda.domain.model.ChecklistType
 import com.ezlab.jejakroda.domain.model.ComponentCategory
 import com.ezlab.jejakroda.domain.model.ConditionStatus
 import com.ezlab.jejakroda.domain.model.CurrencyCode
 import com.ezlab.jejakroda.domain.model.DistanceUnit
+import com.ezlab.jejakroda.domain.model.DocumentType
 import com.ezlab.jejakroda.domain.model.ExpenseSourceType
 import com.ezlab.jejakroda.domain.model.MaintenanceActionType
 import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
@@ -61,6 +67,7 @@ class BackupRepositoryImpl(
     private val preferencesRepository: PreferencesRepository,
     private val transactionRunner: TransactionRunner,
     private val validator: BackupValidator,
+    private val upcaster: BackupSchemaUpcasterV1ToV2 = BackupSchemaUpcasterV1ToV2(),
     private val dateTimeProvider: DateTimeProvider,
     private val dispatchers: DispatcherProvider,
     private val logger: AppLogger
@@ -87,7 +94,10 @@ class BackupRepositoryImpl(
             scheduleCount = backupDao.getAllMaintenanceSchedules().size,
             maintenanceLogCount = backupDao.getAllMaintenanceLogs().size,
             expenseCount = backupDao.getAllExpenses().size,
-            mediaCount = backupDao.getAllMediaAttachments().size
+            mediaCount = backupDao.getAllMediaAttachments().size,
+            documentCount = backupDao.getAllVehicleDocuments().size,
+            checklistCount = backupDao.getAllVehicleChecklists().size,
+            fuelLogCount = backupDao.getAllFuelLogs().size
         )
     }
 
@@ -286,14 +296,16 @@ class BackupRepositoryImpl(
                     }
                 }
 
-                val payload = json.decodeFromString<BackupPayloadDto>(jsonBytes.toString(Charsets.UTF_8))
-                validator.validatePayload(payload)?.let { return AppResult.Error(it) }
+                val rawPayload = json.decodeFromString<BackupPayloadDto>(jsonBytes.toString(Charsets.UTF_8))
+                validator.validatePayload(rawPayload)?.let { return AppResult.Error(it) }
+                val payload = upcaster.upcastIfNeeded(rawPayload)
                 AppResult.Success(ParsedBackup(BackupFormat.ZIP, payload))
             } else {
                 val jsonBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: return AppResult.Error(AppError.BackupInvalid(BackupErrorReason.CORRUPT_FILE, "Tidak dapat membaca file JSON."))
-                val payload = json.decodeFromString<BackupPayloadDto>(jsonBytes.toString(Charsets.UTF_8))
-                validator.validatePayload(payload)?.let { return AppResult.Error(it) }
+                val rawPayload = json.decodeFromString<BackupPayloadDto>(jsonBytes.toString(Charsets.UTF_8))
+                validator.validatePayload(rawPayload)?.let { return AppResult.Error(it) }
+                val payload = upcaster.upcastIfNeeded(rawPayload)
                 AppResult.Success(ParsedBackup(BackupFormat.JSON, payload))
             }
         } catch (t: Throwable) {
@@ -393,6 +405,10 @@ class BackupRepositoryImpl(
                 maintenanceSchedules = backupDao.getAllMaintenanceSchedules().map { it.toDto() },
                 maintenanceLogs = backupDao.getAllMaintenanceLogs().map { it.toDto() },
                 expenses = backupDao.getAllExpenses().map { it.toDto() },
+                vehicleDocuments = backupDao.getAllVehicleDocuments().map { it.toDto() },
+                vehicleChecklists = backupDao.getAllVehicleChecklists().map { it.toDto() },
+                checklistItems = backupDao.getAllChecklistItems().map { it.toDto() },
+                fuelLogs = backupDao.getAllFuelLogs().map { it.toDto() },
                 notificationSettings = backupDao.getAllNotificationSettings().map { it.toDto() },
                 mediaAttachments = backupDao.getAllMediaAttachments().map { it.toDto() }
             )
@@ -404,6 +420,10 @@ class BackupRepositoryImpl(
         backupDao.clearMediaAttachments()
         backupDao.clearNotificationSettings()
         backupDao.clearExpenses()
+        backupDao.clearChecklistItems()
+        backupDao.clearVehicleChecklists()
+        backupDao.clearFuelLogs()
+        backupDao.clearVehicleDocuments()
         backupDao.clearMaintenanceLogs()
         backupDao.clearServiceRecordItems()
         backupDao.clearMaintenanceSchedules()
@@ -421,6 +441,10 @@ class BackupRepositoryImpl(
         if (data.odometerLogs.isNotEmpty()) backupDao.upsertOdometerLogs(data.odometerLogs.map { it.toEntity() })
         if (data.serviceRecords.isNotEmpty()) backupDao.upsertServiceRecords(data.serviceRecords.map { it.toEntity() })
         if (data.maintenanceSchedules.isNotEmpty()) backupDao.upsertMaintenanceSchedules(data.maintenanceSchedules.map { it.toEntity() })
+        if (data.vehicleDocuments.isNotEmpty()) backupDao.upsertVehicleDocuments(data.vehicleDocuments.map { it.toEntity() })
+        if (data.vehicleChecklists.isNotEmpty()) backupDao.upsertVehicleChecklists(data.vehicleChecklists.map { it.toEntity() })
+        if (data.checklistItems.isNotEmpty()) backupDao.upsertChecklistItems(data.checklistItems.map { it.toEntity() })
+        if (data.fuelLogs.isNotEmpty()) backupDao.upsertFuelLogs(data.fuelLogs.map { it.toEntity() })
         if (data.serviceRecordItems.isNotEmpty()) backupDao.upsertServiceRecordItems(data.serviceRecordItems.map { it.toEntity() })
         if (data.maintenanceLogs.isNotEmpty()) backupDao.upsertMaintenanceLogs(data.maintenanceLogs.map { it.toEntity() })
         if (data.expenses.isNotEmpty()) backupDao.upsertExpenses(data.expenses.map { it.toEntity() })
@@ -486,6 +510,35 @@ class BackupRepositoryImpl(
             }.map { it.toEntity() }
         )
 
+        val existingDocs = backupDao.getAllVehicleDocuments().associateBy { it.id }
+        backupDao.upsertVehicleDocuments(
+            data.vehicleDocuments.filter {
+                val ex = existingDocs[it.id]
+                ex == null || it.updatedAt > ex.updatedAt
+            }.map { it.toEntity() }
+        )
+
+        val existingChecklists = backupDao.getAllVehicleChecklists().associateBy { it.id }
+        backupDao.upsertVehicleChecklists(
+            data.vehicleChecklists.filter {
+                val ex = existingChecklists[it.id]
+                ex == null || it.updatedAt > ex.updatedAt
+            }.map { it.toEntity() }
+        )
+
+        val existingChecklistItems = backupDao.getAllChecklistItems().associateBy { it.id }
+        backupDao.upsertChecklistItems(
+            data.checklistItems.filter { it.id !in existingChecklistItems }.map { it.toEntity() }
+        )
+
+        val existingFuel = backupDao.getAllFuelLogs().associateBy { it.id }
+        backupDao.upsertFuelLogs(
+            data.fuelLogs.filter {
+                val ex = existingFuel[it.id]
+                ex == null || it.updatedAt > ex.updatedAt
+            }.map { it.toEntity() }
+        )
+
         val existingExp = backupDao.getAllExpenses().associateBy { it.id }
         backupDao.upsertExpenses(
             data.expenses.filter {
@@ -540,7 +593,10 @@ class BackupRepositoryImpl(
         scheduleCount = data.maintenanceSchedules.size,
         maintenanceLogCount = data.maintenanceLogs.size,
         expenseCount = data.expenses.size,
-        mediaCount = data.mediaAttachments.size
+        mediaCount = data.mediaAttachments.size,
+        documentCount = data.vehicleDocuments.size,
+        checklistCount = data.vehicleChecklists.size,
+        fuelLogCount = data.fuelLogs.size
     )
 
     // === Entity <-> DTO Mappers ===
@@ -568,21 +624,73 @@ class BackupRepositoryImpl(
     private fun MaintenanceLogEntity.toDto() = MaintenanceLogDto(id, vehicleId, scheduleId, componentId, serviceRecordId, componentNameSnapshot, actionType.name, performedDate.toString(), odometerKm, cumulativeDistanceKm, cost, conditionResult?.name, notes, createdAt, updatedAt)
     private fun MaintenanceLogDto.toEntity() = MaintenanceLogEntity(id, vehicleId, scheduleId, componentId, serviceRecordId, componentNameSnapshot, MaintenanceActionType.valueOf(actionType), LocalDate.parse(performedDate), odometerKm, cumulativeDistanceKm, cost, conditionResult?.let(ConditionStatus::valueOf), notes, createdAt, updatedAt)
 
-    private fun ExpenseEntity.toDto() = ExpenseDto(id, vehicleId, categoryId, sourceType.name, serviceRecordId, title, amount, expenseDate.toString(), notes, createdAt, updatedAt)
+    private fun ExpenseEntity.toDto() = ExpenseDto(
+        id = id,
+        vehicleId = vehicleId,
+        categoryId = categoryId,
+        sourceType = sourceType.name,
+        serviceRecordId = serviceRecordId,
+        documentId = documentId,
+        fuelLogId = fuelLogId,
+        title = title,
+        amount = amount,
+        expenseDate = expenseDate.toString(),
+        notes = notes,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
+
     private fun ExpenseDto.toEntity() = ExpenseEntity(
         id = id,
         vehicleId = vehicleId,
         categoryId = categoryId,
         sourceType = ExpenseSourceType.valueOf(sourceType),
         serviceRecordId = serviceRecordId,
-        documentId = null,
-        fuelLogId = null,
+        documentId = documentId,
+        fuelLogId = fuelLogId,
         title = title,
         amount = amount,
         expenseDate = LocalDate.parse(expenseDate),
         notes = notes,
         createdAt = createdAt,
         updatedAt = updatedAt
+    )
+
+    private fun VehicleDocumentEntity.toDto() = VehicleDocumentDto(
+        id, vehicleId, documentType.name, title, documentNumber, issueDate?.toString(), expiryDate.toString(),
+        reminderDaysBefore, isReminderEnabled, estimatedCost, notes, createdAt, updatedAt
+    )
+    private fun VehicleDocumentDto.toEntity() = VehicleDocumentEntity(
+        id, vehicleId, DocumentType.valueOf(documentType), title, documentNumber,
+        issueDate?.let(LocalDate::parse), LocalDate.parse(expiryDate),
+        reminderDaysBefore, isReminderEnabled, estimatedCost, notes, createdAt, updatedAt
+    )
+
+    private fun VehicleChecklistEntity.toDto() = VehicleChecklistDto(
+        id, vehicleId, checklistType.name, title, checkedDate.toString(), odometerKm,
+        goodCount, needsCheckCount, needsRepairCount, notes, createdAt, updatedAt
+    )
+    private fun VehicleChecklistDto.toEntity() = VehicleChecklistEntity(
+        id, vehicleId, ChecklistType.valueOf(checklistType), title, LocalDate.parse(checkedDate), odometerKm,
+        goodCount, needsCheckCount, needsRepairCount, notes, createdAt, updatedAt
+    )
+
+    private fun ChecklistItemEntity.toDto() = ChecklistItemDto(
+        id, checklistId, itemName, conditionStatus.name, sortOrder, notes
+    )
+    private fun ChecklistItemDto.toEntity() = ChecklistItemEntity(
+        id, checklistId, itemName, ConditionStatus.valueOf(conditionStatus), sortOrder, notes
+    )
+
+    private fun FuelLogEntity.toDto() = FuelLogDto(
+        id, vehicleId, refuelDate.toString(), recordedAt, odometerKm, cumulativeDistanceKm,
+        volumeLiters, pricePerLiter, totalCost, fuelType, isFullTank, isMissedPrevious,
+        calculatedKmPerLiter, calculatedCostPerKm, notes, createdAt, updatedAt
+    )
+    private fun FuelLogDto.toEntity() = FuelLogEntity(
+        id, vehicleId, LocalDate.parse(refuelDate), recordedAt, odometerKm, cumulativeDistanceKm,
+        volumeLiters, pricePerLiter, totalCost, fuelType, isFullTank, isMissedPrevious,
+        calculatedKmPerLiter, calculatedCostPerKm, notes, createdAt, updatedAt
     )
 
     private fun NotificationSettingEntity.toDto() = NotificationSettingDto(id, vehicleId, enableApproaching, enableDueOverdue, enableDocumentExpiry, enableOdometerReminder, odometerReminderIntervalDays, enableInspectionReminder, inspectionReminderIntervalDays, preferredHour, preferredMinute, overdueRepeatDays, updatedAt)

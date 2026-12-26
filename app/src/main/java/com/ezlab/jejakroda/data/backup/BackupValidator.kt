@@ -40,6 +40,31 @@ class BackupValidator {
                 detail = "Referensi kendaraan pada jadwal perawatan tidak valid."
             )
         }
+        if (data.vehicleDocuments.any { it.id.isBlank() || it.vehicleId !in vehicleIds }) {
+            return AppError.BackupInvalid(
+                reason = BackupErrorReason.INTEGRITY_VIOLATION,
+                detail = "Referensi kendaraan pada dokumen kendaraan tidak valid."
+            )
+        }
+        val checklistIds = data.vehicleChecklists.map { it.id }.toSet()
+        if (data.vehicleChecklists.any { it.id.isBlank() || it.vehicleId !in vehicleIds }) {
+            return AppError.BackupInvalid(
+                reason = BackupErrorReason.INTEGRITY_VIOLATION,
+                detail = "Referensi kendaraan pada checklist pemeriksaan tidak valid."
+            )
+        }
+        if (data.checklistItems.any { it.id.isBlank() || it.checklistId !in checklistIds }) {
+            return AppError.BackupInvalid(
+                reason = BackupErrorReason.INTEGRITY_VIOLATION,
+                detail = "Referensi sesi pada item checklist tidak valid."
+            )
+        }
+        if (data.fuelLogs.any { it.id.isBlank() || it.vehicleId !in vehicleIds }) {
+            return AppError.BackupInvalid(
+                reason = BackupErrorReason.INTEGRITY_VIOLATION,
+                detail = "Referensi kendaraan pada catatan BBM tidak valid."
+            )
+        }
         if (data.mediaAttachments.any { !isSafeRelativePath(it.relativePath) }) {
             return AppError.BackupInvalid(
                 reason = BackupErrorReason.UNSAFE_ZIP_PATH,

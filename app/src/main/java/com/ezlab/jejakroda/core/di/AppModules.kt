@@ -12,7 +12,15 @@ import com.ezlab.jejakroda.core.media.InternalMediaStorage
 import com.ezlab.jejakroda.core.notification.AndroidNotificationDispatcher
 import com.ezlab.jejakroda.core.notification.MaintenanceCheckWorker
 import com.ezlab.jejakroda.data.backup.BackupRepositoryImpl
+import com.ezlab.jejakroda.data.backup.BackupSchemaUpcasterV1ToV2
 import com.ezlab.jejakroda.data.backup.BackupValidator
+import com.ezlab.jejakroda.data.report.PdfReportGenerator
+import com.ezlab.jejakroda.data.repository.ReportRepositoryImpl
+import com.ezlab.jejakroda.domain.report.CsvReportGenerator
+import com.ezlab.jejakroda.domain.repository.ReportRepository
+import com.ezlab.jejakroda.domain.usecase.report.ExportReportUseCase
+import com.ezlab.jejakroda.domain.usecase.report.GenerateReportDataUseCase
+import com.ezlab.jejakroda.feature.report.ReportViewModel
 import com.ezlab.jejakroda.data.datastore.PreferencesDataStoreManager
 import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
@@ -173,8 +181,14 @@ val repositoryModule = module {
     singleOf(::ChecklistRepositoryImpl) bind ChecklistRepository::class
     singleOf(::FuelLogRepositoryImpl) bind FuelLogRepository::class
     factoryOf(::BackupValidator)
+    factoryOf(::BackupSchemaUpcasterV1ToV2)
     single<BackupRepository> {
-        BackupRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get())
+        BackupRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get(), get())
+    }
+    factoryOf(::CsvReportGenerator)
+    factoryOf(::PdfReportGenerator)
+    single<ReportRepository> {
+        ReportRepositoryImpl(androidContext(), get(), get(), get(), get())
     }
 }
 
@@ -242,6 +256,9 @@ val useCaseModule = module {
     factoryOf(::ObserveFuelLogsUseCase)
     factoryOf(::SaveFuelLogUseCase)
     factoryOf(::DeleteFuelLogUseCase)
+
+    factoryOf(::GenerateReportDataUseCase)
+    factoryOf(::ExportReportUseCase)
 
     factoryOf(::GetLocalBackupSummaryUseCase)
     factoryOf(::ExportBackupUseCase)
@@ -406,6 +423,15 @@ val viewModelModule = module {
             saveFuelLogUseCase = get(),
             deleteFuelLogUseCase = get(),
             dateTimeProvider = get()
+        )
+    }
+    viewModel { (initialVehicleId: String?) ->
+        ReportViewModel(
+            initialVehicleId = initialVehicleId,
+            observeVehiclesUseCase = get(),
+            generateReportDataUseCase = get(),
+            exportReportUseCase = get(),
+            observeAppPreferencesUseCase = get()
         )
     }
 }

@@ -40,6 +40,7 @@ import com.ezlab.jejakroda.feature.odometer.RecordOdometerScreen
 import com.ezlab.jejakroda.feature.onboarding.OnboardingScreen
 import com.ezlab.jejakroda.feature.onboarding.SplashScreen
 import com.ezlab.jejakroda.feature.reminder.ReminderHubScreen
+import com.ezlab.jejakroda.feature.report.ReportScreen
 import com.ezlab.jejakroda.feature.service.HistoryTabScreen
 import com.ezlab.jejakroda.feature.service.ServiceDetailScreen
 import com.ezlab.jejakroda.feature.service.ServiceFormScreen
@@ -231,6 +232,7 @@ fun JejakRodaNavHost(
                     onAddServiceClick = { id -> navController.navigate(AddServiceRoute(id)) },
                     onServiceClick = { id -> navController.navigate(ServiceDetailRoute(id)) },
                     onOpenFuelLog = { vid -> navController.navigate(FuelLogRoute(vid)) },
+                    onOpenReportClick = { navController.navigate(ReportRoute(null)) },
                     onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
                 )
             }
@@ -327,7 +329,8 @@ fun JejakRodaNavHost(
                     onOpenExpenseCategories = {
                         navController.navigate(ExpensesRoute(vehicleId = null, openCategories = true))
                     },
-                    onOpenDocuments = { navController.navigate(DocumentsRoute(vehicleId = null)) }
+                    onOpenDocuments = { navController.navigate(DocumentsRoute(vehicleId = null)) },
+                    onOpenReport = { navController.navigate(ReportRoute(vehicleId = null)) }
                 )
             }
 
@@ -370,6 +373,14 @@ fun JejakRodaNavHost(
                 val route = entry.toRoute<FuelLogRoute>()
                 FuelLogScreen(
                     vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable<ReportRoute> { entry ->
+                val route = entry.toRoute<ReportRoute>()
+                ReportScreen(
+                    initialVehicleId = route.vehicleId,
                     onBackClick = { navController.popBackStack() }
                 )
             }

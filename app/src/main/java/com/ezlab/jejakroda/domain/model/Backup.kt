@@ -21,7 +21,10 @@ data class BackupSummary(
     val scheduleCount: Int,
     val maintenanceLogCount: Int,
     val expenseCount: Int,
-    val mediaCount: Int
+    val mediaCount: Int,
+    val documentCount: Int = 0,
+    val checklistCount: Int = 0,
+    val fuelLogCount: Int = 0
 )
 
 data class RestoreResult(

@@ -51,6 +51,7 @@ fun SettingsScreen(
     onOpenBackupRestore: () -> Unit,
     onOpenExpenseCategories: () -> Unit = {},
     onOpenDocuments: () -> Unit = {},
+    onOpenReport: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -231,6 +232,16 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Pantau masa berlaku STNK, Pajak Tahunan, dan Asuransi seluruh kendaraan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JejakRodaTheme.colors.textSecondary
+                )
+            }
+
+            JejakRodaCard(onClick = onOpenReport) {
+                Text("Laporan & Statistik (PDF / CSV)", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Lihat tren biaya perawatan, perbandingan antar kendaraan, dan ekspor laporan PDF/CSV.",
                     style = MaterialTheme.typography.bodySmall,
                     color = JejakRodaTheme.colors.textSecondary
                 )

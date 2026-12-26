@@ -70,6 +70,10 @@ class MaintenanceRepositoryImpl(
         return logDao.observeByVehicle(vehicleId).map { list -> list.map { it.toDomain() } }
     }
 
+    override fun observeLogsByVehicleOrAll(vehicleId: String?): Flow<List<MaintenanceLog>> {
+        return logDao.observeByVehicleOrAll(vehicleId).map { list -> list.map { it.toDomain() } }
+    }
+
     override suspend fun applyTemplatesForVehicle(vehicle: Vehicle): AppResult<Int> =
         withContext(dispatchers.io) {
             try {

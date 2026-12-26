@@ -45,6 +45,10 @@ data class BackupDataDto(
     val maintenanceSchedules: List<MaintenanceScheduleDto> = emptyList(),
     val maintenanceLogs: List<MaintenanceLogDto> = emptyList(),
     val expenses: List<ExpenseDto> = emptyList(),
+    val vehicleDocuments: List<VehicleDocumentDto> = emptyList(),
+    val vehicleChecklists: List<VehicleChecklistDto> = emptyList(),
+    val checklistItems: List<ChecklistItemDto> = emptyList(),
+    val fuelLogs: List<FuelLogDto> = emptyList(),
     val notificationSettings: List<NotificationSettingDto> = emptyList(),
     val mediaAttachments: List<MediaAttachmentDto> = emptyList()
 )
@@ -201,9 +205,75 @@ data class ExpenseDto(
     val categoryId: String,
     val sourceType: String,
     val serviceRecordId: String? = null,
+    val documentId: String? = null,
+    val fuelLogId: String? = null,
     val title: String,
     val amount: Double,
     val expenseDate: String,
+    val notes: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Serializable
+data class VehicleDocumentDto(
+    val id: String,
+    val vehicleId: String,
+    val documentType: String,
+    val title: String,
+    val documentNumber: String? = null,
+    val issueDate: String? = null,
+    val expiryDate: String,
+    val reminderDaysBefore: Int = 30,
+    val isReminderEnabled: Boolean = true,
+    val estimatedCost: Double? = null,
+    val notes: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Serializable
+data class VehicleChecklistDto(
+    val id: String,
+    val vehicleId: String,
+    val checklistType: String,
+    val title: String,
+    val checkedDate: String,
+    val odometerKm: Double? = null,
+    val goodCount: Int = 0,
+    val needsCheckCount: Int = 0,
+    val needsRepairCount: Int = 0,
+    val notes: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Serializable
+data class ChecklistItemDto(
+    val id: String,
+    val checklistId: String,
+    val itemName: String,
+    val conditionStatus: String,
+    val sortOrder: Int = 0,
+    val notes: String? = null
+)
+
+@Serializable
+data class FuelLogDto(
+    val id: String,
+    val vehicleId: String,
+    val refuelDate: String,
+    val recordedAt: Long,
+    val odometerKm: Double,
+    val cumulativeDistanceKm: Double,
+    val volumeLiters: Double,
+    val pricePerLiter: Double,
+    val totalCost: Double,
+    val fuelType: String,
+    val isFullTank: Boolean = true,
+    val isMissedPrevious: Boolean = false,
+    val calculatedKmPerLiter: Double? = null,
+    val calculatedCostPerKm: Double? = null,
     val notes: String? = null,
     val createdAt: Long,
     val updatedAt: Long
@@ -239,4 +309,4 @@ data class MediaAttachmentDto(
     val createdAt: Long
 )
 
-const val CURRENT_BACKUP_SCHEMA_VERSION = 1
+const val CURRENT_BACKUP_SCHEMA_VERSION = 2

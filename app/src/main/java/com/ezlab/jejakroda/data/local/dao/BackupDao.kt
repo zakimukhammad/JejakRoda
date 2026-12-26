@@ -4,8 +4,10 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.ezlab.jejakroda.data.local.entity.ChecklistItemEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseEntity
+import com.ezlab.jejakroda.data.local.entity.FuelLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceComponentEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceScheduleEntity
@@ -14,6 +16,8 @@ import com.ezlab.jejakroda.data.local.entity.NotificationSettingEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleChecklistEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleDocumentEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 
 @Dao
@@ -46,6 +50,18 @@ interface BackupDao {
     @Query("SELECT * FROM expenses")
     suspend fun getAllExpenses(): List<ExpenseEntity>
 
+    @Query("SELECT * FROM vehicle_documents")
+    suspend fun getAllVehicleDocuments(): List<VehicleDocumentEntity>
+
+    @Query("SELECT * FROM vehicle_checklists")
+    suspend fun getAllVehicleChecklists(): List<VehicleChecklistEntity>
+
+    @Query("SELECT * FROM checklist_items")
+    suspend fun getAllChecklistItems(): List<ChecklistItemEntity>
+
+    @Query("SELECT * FROM fuel_logs")
+    suspend fun getAllFuelLogs(): List<FuelLogEntity>
+
     @Query("SELECT * FROM notification_settings")
     suspend fun getAllNotificationSettings(): List<NotificationSettingEntity>
 
@@ -64,6 +80,18 @@ interface BackupDao {
 
     @Query("DELETE FROM expenses")
     suspend fun clearExpenses()
+
+    @Query("DELETE FROM checklist_items")
+    suspend fun clearChecklistItems()
+
+    @Query("DELETE FROM vehicle_checklists")
+    suspend fun clearVehicleChecklists()
+
+    @Query("DELETE FROM fuel_logs")
+    suspend fun clearFuelLogs()
+
+    @Query("DELETE FROM vehicle_documents")
+    suspend fun clearVehicleDocuments()
 
     @Query("DELETE FROM maintenance_logs")
     suspend fun clearMaintenanceLogs()
@@ -116,6 +144,18 @@ interface BackupDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertExpenses(items: List<ExpenseEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVehicleDocuments(items: List<VehicleDocumentEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVehicleChecklists(items: List<VehicleChecklistEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertChecklistItems(items: List<ChecklistItemEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFuelLogs(items: List<FuelLogEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertNotificationSettings(items: List<NotificationSettingEntity>)

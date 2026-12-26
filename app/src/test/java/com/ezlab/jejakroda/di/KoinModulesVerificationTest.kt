@@ -13,6 +13,7 @@ import com.ezlab.jejakroda.feature.document.DocumentViewModel
 import com.ezlab.jejakroda.feature.expense.ExpenseViewModel
 import com.ezlab.jejakroda.feature.fuel.FuelLogViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
+import com.ezlab.jejakroda.feature.report.ReportViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
 import com.ezlab.jejakroda.feature.odometer.OdometerHistoryViewModel
@@ -60,7 +61,8 @@ class KoinModulesVerificationTest {
                 definition<ExpenseViewModel>(String::class),
                 definition<DocumentViewModel>(String::class),
                 definition<ChecklistViewModel>(String::class),
-                definition<FuelLogViewModel>(String::class)
+                definition<FuelLogViewModel>(String::class),
+                definition<ReportViewModel>(String::class)
             )
         )
     }

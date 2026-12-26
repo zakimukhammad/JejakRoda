@@ -17,6 +17,7 @@ interface MaintenanceRepository {
     suspend fun getScheduleById(scheduleId: String): MaintenanceSchedule?
     fun observeLogsBySchedule(scheduleId: String): Flow<List<MaintenanceLog>>
     fun observeLogsByVehicle(vehicleId: String): Flow<List<MaintenanceLog>>
+    fun observeLogsByVehicleOrAll(vehicleId: String?): Flow<List<MaintenanceLog>>
 
     suspend fun applyTemplatesForVehicle(vehicle: Vehicle): AppResult<Int>
     suspend fun saveSchedule(schedule: MaintenanceSchedule): AppResult<MaintenanceSchedule>
