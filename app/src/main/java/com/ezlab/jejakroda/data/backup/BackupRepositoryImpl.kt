@@ -576,6 +576,7 @@ class BackupRepositoryImpl(
         sourceType = ExpenseSourceType.valueOf(sourceType),
         serviceRecordId = serviceRecordId,
         documentId = null,
+        fuelLogId = null,
         title = title,
         amount = amount,
         expenseDate = LocalDate.parse(expenseDate),

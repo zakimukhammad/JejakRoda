@@ -34,13 +34,20 @@ import java.time.LocalDate
             parentColumns = ["id"],
             childColumns = ["document_id"],
             onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = FuelLogEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["fuel_log_id"],
+            onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [
         Index(value = ["vehicle_id", "expense_date"], name = "idx_expenses_vehicle_date"),
         Index(value = ["category_id", "expense_date"], name = "idx_expenses_category_date"),
         Index(value = ["service_record_id"], unique = true, name = "idx_expenses_service_unique"),
-        Index(value = ["document_id"], name = "idx_expenses_document_id")
+        Index(value = ["document_id"], name = "idx_expenses_document_id"),
+        Index(value = ["fuel_log_id"], unique = true, name = "idx_expenses_fuel_unique")
     ]
 )
 data class ExpenseEntity(
@@ -57,6 +64,8 @@ data class ExpenseEntity(
     val serviceRecordId: String?,
     @ColumnInfo(name = "document_id")
     val documentId: String? = null,
+    @ColumnInfo(name = "fuel_log_id")
+    val fuelLogId: String? = null,
     @ColumnInfo(name = "title")
     val title: String,
     @ColumnInfo(name = "amount")

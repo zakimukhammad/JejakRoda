@@ -82,6 +82,12 @@ data class DocumentsRoute(
     val vehicleId: String? = null
 )
 
+@Serializable
+data class ChecklistRoute(val vehicleId: String)
+
+@Serializable
+data class FuelLogRoute(val vehicleId: String)
+
 enum class BottomNavTab(
     val route: Any,
     @StringRes val labelRes: Int,

@@ -18,8 +18,10 @@ import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
 import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
+import com.ezlab.jejakroda.data.repository.ChecklistRepositoryImpl
 import com.ezlab.jejakroda.data.repository.DocumentRepositoryImpl
 import com.ezlab.jejakroda.data.repository.ExpenseRepositoryImpl
+import com.ezlab.jejakroda.data.repository.FuelLogRepositoryImpl
 import com.ezlab.jejakroda.data.repository.MaintenanceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.NotificationRepositoryImpl
 import com.ezlab.jejakroda.data.repository.OdometerRepositoryImpl
@@ -27,12 +29,16 @@ import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
 import com.ezlab.jejakroda.data.repository.ServiceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
 import com.ezlab.jejakroda.domain.maintenance.DocumentExpiryEvaluator
+import com.ezlab.jejakroda.domain.maintenance.FuelEfficiencyCalculator
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceCalculationEngine
 import com.ezlab.jejakroda.domain.maintenance.NotificationDeduplicator
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
+import com.ezlab.jejakroda.domain.maintenance.ServicePredictionEngine
 import com.ezlab.jejakroda.domain.repository.BackupRepository
+import com.ezlab.jejakroda.domain.repository.ChecklistRepository
 import com.ezlab.jejakroda.domain.repository.DocumentRepository
 import com.ezlab.jejakroda.domain.repository.ExpenseRepository
+import com.ezlab.jejakroda.domain.repository.FuelLogRepository
 import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.NotificationDispatcher
@@ -45,6 +51,9 @@ import com.ezlab.jejakroda.domain.usecase.backup.ExportBackupUseCase
 import com.ezlab.jejakroda.domain.usecase.backup.GetLocalBackupSummaryUseCase
 import com.ezlab.jejakroda.domain.usecase.backup.InspectBackupUseCase
 import com.ezlab.jejakroda.domain.usecase.backup.RestoreBackupUseCase
+import com.ezlab.jejakroda.domain.usecase.checklist.DeleteChecklistUseCase
+import com.ezlab.jejakroda.domain.usecase.checklist.ObserveChecklistsUseCase
+import com.ezlab.jejakroda.domain.usecase.checklist.SaveChecklistSessionUseCase
 import com.ezlab.jejakroda.domain.usecase.document.DeleteDocumentUseCase
 import com.ezlab.jejakroda.domain.usecase.document.ObserveEvaluatedDocumentsUseCase
 import com.ezlab.jejakroda.domain.usecase.document.RenewDocumentUseCase
@@ -55,6 +64,9 @@ import com.ezlab.jejakroda.domain.usecase.expense.ObserveExpenseCategoriesUseCas
 import com.ezlab.jejakroda.domain.usecase.expense.ObserveExpenseSummaryUseCase
 import com.ezlab.jejakroda.domain.usecase.expense.SaveExpenseCategoryUseCase
 import com.ezlab.jejakroda.domain.usecase.expense.SaveExpenseUseCase
+import com.ezlab.jejakroda.domain.usecase.fuel.DeleteFuelLogUseCase
+import com.ezlab.jejakroda.domain.usecase.fuel.ObserveFuelLogsUseCase
+import com.ezlab.jejakroda.domain.usecase.fuel.SaveFuelLogUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ApplyVehicleTemplatesUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.DeleteMaintenanceScheduleUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.MarkComponentReplacedUseCase
@@ -89,9 +101,11 @@ import com.ezlab.jejakroda.domain.usecase.vehicle.SetPrimaryVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.UpdateVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.VehicleValidator
 import com.ezlab.jejakroda.feature.backup.BackupRestoreViewModel
+import com.ezlab.jejakroda.feature.checklist.ChecklistViewModel
 import com.ezlab.jejakroda.feature.dashboard.DashboardViewModel
 import com.ezlab.jejakroda.feature.document.DocumentViewModel
 import com.ezlab.jejakroda.feature.expense.ExpenseViewModel
+import com.ezlab.jejakroda.feature.fuel.FuelLogViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
@@ -139,6 +153,8 @@ val databaseModule = module {
     single { get<JejakRodaDatabase>().notificationSettingDao() }
     single { get<JejakRodaDatabase>().notificationDispatchLogDao() }
     single { get<JejakRodaDatabase>().documentDao() }
+    single { get<JejakRodaDatabase>().checklistDao() }
+    single { get<JejakRodaDatabase>().fuelLogDao() }
     single { get<JejakRodaDatabase>().backupDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
@@ -154,6 +170,8 @@ val repositoryModule = module {
     singleOf(::NotificationRepositoryImpl) bind NotificationRepository::class
     singleOf(::ExpenseRepositoryImpl) bind ExpenseRepository::class
     singleOf(::DocumentRepositoryImpl) bind DocumentRepository::class
+    singleOf(::ChecklistRepositoryImpl) bind ChecklistRepository::class
+    singleOf(::FuelLogRepositoryImpl) bind FuelLogRepository::class
     factoryOf(::BackupValidator)
     single<BackupRepository> {
         BackupRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get())
@@ -215,6 +233,15 @@ val useCaseModule = module {
     factoryOf(::SaveDocumentUseCase)
     factoryOf(::RenewDocumentUseCase)
     factoryOf(::DeleteDocumentUseCase)
+
+    factoryOf(::FuelEfficiencyCalculator)
+    factoryOf(::ServicePredictionEngine)
+    factoryOf(::ObserveChecklistsUseCase)
+    factoryOf(::SaveChecklistSessionUseCase)
+    factoryOf(::DeleteChecklistUseCase)
+    factoryOf(::ObserveFuelLogsUseCase)
+    factoryOf(::SaveFuelLogUseCase)
+    factoryOf(::DeleteFuelLogUseCase)
 
     factoryOf(::GetLocalBackupSummaryUseCase)
     factoryOf(::ExportBackupUseCase)
@@ -314,6 +341,8 @@ val viewModelModule = module {
         ComponentDetailViewModel(
             scheduleId = scheduleId,
             observeScheduleDetailUseCase = get(),
+            odometerRepository = get(),
+            servicePredictionEngine = get(),
             observeAppPreferencesUseCase = get(),
             markComponentReplacedUseCase = get(),
             toggleScheduleReminderUseCase = get(),
@@ -354,6 +383,28 @@ val viewModelModule = module {
             saveDocumentUseCase = get(),
             renewDocumentUseCase = get(),
             deleteDocumentUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (vehicleId: String) ->
+        ChecklistViewModel(
+            vehicleId = vehicleId,
+            observeVehicleDetailUseCase = get(),
+            observeChecklistsUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            saveChecklistSessionUseCase = get(),
+            deleteChecklistUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (vehicleId: String) ->
+        FuelLogViewModel(
+            vehicleId = vehicleId,
+            observeVehicleDetailUseCase = get(),
+            observeFuelLogsUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            saveFuelLogUseCase = get(),
+            deleteFuelLogUseCase = get(),
             dateTimeProvider = get()
         )
     }

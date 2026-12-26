@@ -5,21 +5,27 @@ import androidx.lifecycle.viewModelScope
 import com.ezlab.jejakroda.core.common.AppError
 import com.ezlab.jejakroda.core.common.AppResult
 import com.ezlab.jejakroda.core.common.DateTimeProvider
+import com.ezlab.jejakroda.domain.maintenance.ServicePredictionEngine
 import com.ezlab.jejakroda.domain.model.ConditionStatus
 import com.ezlab.jejakroda.domain.model.CurrencyCode
 import com.ezlab.jejakroda.domain.model.DistanceUnit
 import com.ezlab.jejakroda.domain.model.EvaluatedMaintenanceSchedule
 import com.ezlab.jejakroda.domain.model.MaintenanceLog
+import com.ezlab.jejakroda.domain.model.ServicePrediction
+import com.ezlab.jejakroda.domain.repository.OdometerRepository
 import com.ezlab.jejakroda.domain.usecase.maintenance.DeleteMaintenanceScheduleUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.MarkComponentReplacedUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveScheduleDetailUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ToggleScheduleReminderUseCase
 import com.ezlab.jejakroda.domain.usecase.preferences.ObserveAppPreferencesUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -37,6 +43,7 @@ data class QuickReplaceSheetState(
 data class ComponentDetailUiState(
     val isLoading: Boolean = true,
     val evaluated: EvaluatedMaintenanceSchedule? = null,
+    val prediction: ServicePrediction? = null,
     val historyLogs: List<MaintenanceLog> = emptyList(),
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val currencyCode: CurrencyCode = CurrencyCode.IDR,
@@ -49,9 +56,12 @@ sealed interface ComponentDetailUiEffect {
     data class ShowMessage(val message: String) : ComponentDetailUiEffect
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ComponentDetailViewModel(
     private val scheduleId: String,
     observeScheduleDetailUseCase: ObserveScheduleDetailUseCase,
+    private val odometerRepository: OdometerRepository,
+    private val servicePredictionEngine: ServicePredictionEngine,
     observeAppPreferencesUseCase: ObserveAppPreferencesUseCase,
     private val markComponentReplacedUseCase: MarkComponentReplacedUseCase,
     private val toggleScheduleReminderUseCase: ToggleScheduleReminderUseCase,
@@ -64,15 +74,34 @@ class ComponentDetailViewModel(
     private val _effects = Channel<ComponentDetailUiEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
+    private val detailWithPredictionFlow = observeScheduleDetailUseCase(scheduleId).flatMapLatest { snapshot ->
+        val vehicleId = snapshot.evaluated?.vehicle?.id
+        if (vehicleId == null) {
+            flowOf(snapshot to null)
+        } else {
+            odometerRepository.observeOdometerLogs(vehicleId).combine(flowOf(snapshot)) { logsDesc, snap ->
+                val pred = snap.evaluated?.let { evaluated ->
+                    servicePredictionEngine.predict(
+                        evaluated = evaluated,
+                        odometerLogsAsc = logsDesc.asReversed(),
+                        today = dateTimeProvider.today()
+                    )
+                }
+                snap to pred
+            }
+        }
+    }
+
     val uiState: StateFlow<ComponentDetailUiState> = combine(
-        observeScheduleDetailUseCase(scheduleId),
+        detailWithPredictionFlow,
         observeAppPreferencesUseCase(),
         quickReplaceSheet,
         showDeleteDialog
-    ) { snapshot, prefs, sheet, delDialog ->
+    ) { (snapshot, prediction), prefs, sheet, delDialog ->
         ComponentDetailUiState(
             isLoading = false,
             evaluated = snapshot.evaluated,
+            prediction = prediction,
             historyLogs = snapshot.historyLogs,
             distanceUnit = prefs.distanceUnit,
             currencyCode = prefs.currencyCode,

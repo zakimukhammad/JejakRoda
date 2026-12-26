@@ -153,11 +153,13 @@ class SaveExpenseUseCase(
         }
 
         val existing = existingId?.let { expenseRepository.getExpenseById(it) }
-        if (existing != null && existing.sourceType == ExpenseSourceType.SERVICE_RECORD) {
+        if (existing != null &&
+            (existing.sourceType == ExpenseSourceType.SERVICE_RECORD || existing.sourceType == ExpenseSourceType.FUEL_LOG)
+        ) {
             return AppResult.Error(
                 AppError.Validation(
                     "sourceType",
-                    "Pengeluaran dari riwayat servis hanya dapat diubah melalui layar Edit Servis agar tidak terjadi pencatatan ganda."
+                    "Pengeluaran otomatis dari Servis atau Catatan BBM hanya dapat diubah melalui layar asalnya agar tidak terjadi pencatatan ganda."
                 )
             )
         }
@@ -187,11 +189,11 @@ class DeleteExpenseUseCase(
     suspend operator fun invoke(expenseId: String): AppResult<Unit> {
         val existing = expenseRepository.getExpenseById(expenseId)
             ?: return AppResult.Error(AppError.NotFound("Pengeluaran", expenseId))
-        if (existing.sourceType == ExpenseSourceType.SERVICE_RECORD) {
+        if (existing.sourceType == ExpenseSourceType.SERVICE_RECORD || existing.sourceType == ExpenseSourceType.FUEL_LOG) {
             return AppResult.Error(
                 AppError.Validation(
                     "sourceType",
-                    "Pengeluaran dari servis hanya dapat dihapus dengan menghapus riwayat servis terkait."
+                    "Pengeluaran otomatis dari Servis atau Catatan BBM hanya dapat dihapus dari layar asalnya."
                 )
             )
         }

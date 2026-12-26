@@ -58,9 +58,9 @@ class ExpenseRepositoryImpl(
     override suspend fun saveManualExpense(expense: Expense): AppResult<Expense> =
         withContext(dispatchers.io) {
             try {
-                if (expense.sourceType == ExpenseSourceType.SERVICE_RECORD) {
+                if (expense.sourceType == ExpenseSourceType.SERVICE_RECORD || expense.sourceType == ExpenseSourceType.FUEL_LOG) {
                     return@withContext AppResult.Error(
-                        AppError.Validation("sourceType", "Pengeluaran dari servis dikelola otomatis oleh riwayat servis.")
+                        AppError.Validation("sourceType", "Pengeluaran dari servis atau BBM dikelola otomatis oleh fitur asalnya.")
                     )
                 }
                 expenseDao.upsert(expense.toEntity())
@@ -76,9 +76,9 @@ class ExpenseRepositoryImpl(
             try {
                 val existing = expenseDao.getById(expenseId)
                     ?: return@withContext AppResult.Error(AppError.NotFound("Pengeluaran", expenseId))
-                if (existing.sourceType == ExpenseSourceType.SERVICE_RECORD) {
+                if (existing.sourceType == ExpenseSourceType.SERVICE_RECORD || existing.sourceType == ExpenseSourceType.FUEL_LOG) {
                     return@withContext AppResult.Error(
-                        AppError.Validation("sourceType", "Pengeluaran dari servis hanya dapat dihapus lewat riwayat servis.")
+                        AppError.Validation("sourceType", "Pengeluaran dari servis atau BBM hanya dapat dihapus lewat fitur asalnya.")
                     )
                 }
                 expenseDao.deleteById(expenseId)

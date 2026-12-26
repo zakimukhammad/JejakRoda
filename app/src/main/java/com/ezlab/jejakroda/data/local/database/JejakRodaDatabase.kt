@@ -7,9 +7,11 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ezlab.jejakroda.data.local.dao.BackupDao
+import com.ezlab.jejakroda.data.local.dao.ChecklistDao
 import com.ezlab.jejakroda.data.local.dao.DocumentDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseDao
+import com.ezlab.jejakroda.data.local.dao.FuelLogDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceComponentDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceLogDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceScheduleDao
@@ -19,8 +21,10 @@ import com.ezlab.jejakroda.data.local.dao.NotificationSettingDao
 import com.ezlab.jejakroda.data.local.dao.OdometerDao
 import com.ezlab.jejakroda.data.local.dao.ServiceDao
 import com.ezlab.jejakroda.data.local.dao.VehicleDao
+import com.ezlab.jejakroda.data.local.entity.ChecklistItemEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseCategoryEntity
 import com.ezlab.jejakroda.data.local.entity.ExpenseEntity
+import com.ezlab.jejakroda.data.local.entity.FuelLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceComponentEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceLogEntity
 import com.ezlab.jejakroda.data.local.entity.MaintenanceScheduleEntity
@@ -30,6 +34,7 @@ import com.ezlab.jejakroda.data.local.entity.NotificationSettingEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleChecklistEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleDocumentEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceTemplates
@@ -49,9 +54,12 @@ import com.ezlab.jejakroda.domain.model.NotificationSetting
         MaintenanceLogEntity::class,
         NotificationSettingEntity::class,
         NotificationDispatchLogEntity::class,
-        VehicleDocumentEntity::class
+        VehicleDocumentEntity::class,
+        VehicleChecklistEntity::class,
+        ChecklistItemEntity::class,
+        FuelLogEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -69,6 +77,8 @@ abstract class JejakRodaDatabase : RoomDatabase() {
     abstract fun notificationSettingDao(): NotificationSettingDao
     abstract fun notificationDispatchLogDao(): NotificationDispatchLogDao
     abstract fun documentDao(): DocumentDao
+    abstract fun checklistDao(): ChecklistDao
+    abstract fun fuelLogDao(): FuelLogDao
     abstract fun backupDao(): BackupDao
 
     companion object {
@@ -80,7 +90,10 @@ abstract class JejakRodaDatabase : RoomDatabase() {
                 JejakRodaDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(DatabaseMigrations.MIGRATION_1_2)
+                .addMigrations(
+                    DatabaseMigrations.MIGRATION_1_2,
+                    DatabaseMigrations.MIGRATION_2_3
+                )
                 .addCallback(DatabaseCallback())
                 // DILARANG menggunakan fallbackToDestructiveMigration() untuk melindungi data pengguna
                 .build()

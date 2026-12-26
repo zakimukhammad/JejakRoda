@@ -274,6 +274,49 @@ fun ComponentDetailScreen(
                         }
                     }
 
+                    // Prediksi Jadwal Servis (V1.1 — ServicePredictionEngine)
+                    uiState.prediction?.let { pred ->
+                        JejakRodaCard {
+                            Text(
+                                text = "Prediksi Jadwal Servis",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            if (pred.hasSufficientData && pred.predictedDate != null) {
+                                Text(
+                                    text = "Estimasi: ${Formatters.formatFullDate(pred.predictedDate)}" +
+                                        (pred.estimatedDaysUntilDue?.let { d ->
+                                            if (d > 0) " (~$d hari lagi)" else " (sekarang)"
+                                        } ?: ""),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = JejakRodaTheme.colors.brandAccent
+                                )
+                                pred.averageDailyKm?.let { avg ->
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "Berdasarkan rata-rata pemakaian ${Formatters.formatDistance(avg, unit, allowDecimal = true)}/hari (90 hari terakhir).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = JejakRodaTheme.colors.textSecondary
+                                    )
+                                }
+                                pred.infoMessage?.let { note ->
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = note,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = JejakRodaTheme.colors.textSecondary
+                                    )
+                                }
+                            } else if (!pred.infoMessage.isNullOrBlank()) {
+                                Text(
+                                    text = pred.infoMessage,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = JejakRodaTheme.colors.textSecondary
+                                )
+                            }
+                        }
+                    }
+
                     // Toggle Pengingat
                     JejakRodaCard {
                         Row(

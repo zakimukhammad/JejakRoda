@@ -20,6 +20,7 @@ data class Expense(
     val sourceType: ExpenseSourceType,
     val serviceRecordId: String? = null,
     val documentId: String? = null,
+    val fuelLogId: String? = null,
     val title: String,
     val amount: Double,
     val expenseDate: LocalDate,

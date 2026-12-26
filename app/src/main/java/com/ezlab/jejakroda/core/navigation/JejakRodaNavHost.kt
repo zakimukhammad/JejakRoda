@@ -27,9 +27,11 @@ import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.feature.backup.BackupRestoreScreen
+import com.ezlab.jejakroda.feature.checklist.ChecklistScreen
 import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
 import com.ezlab.jejakroda.feature.document.DocumentScreen
 import com.ezlab.jejakroda.feature.expense.ExpenseScreen
+import com.ezlab.jejakroda.feature.fuel.FuelLogScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentListScreen
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormScreen
@@ -195,6 +197,8 @@ fun JejakRodaNavHost(
                     onVehicleServicesClick = { id -> navController.navigate(VehicleServicesRoute(id)) },
                     onVehicleExpensesClick = { id -> navController.navigate(ExpensesRoute(vehicleId = id)) },
                     onVehicleDocumentsClick = { id -> navController.navigate(DocumentsRoute(vehicleId = id)) },
+                    onVehicleChecklistClick = { id -> navController.navigate(ChecklistRoute(id)) },
+                    onVehicleFuelClick = { id -> navController.navigate(FuelLogRoute(id)) },
                     onServiceDetailClick = { id -> navController.navigate(ServiceDetailRoute(id)) }
                 )
             }
@@ -226,6 +230,7 @@ fun JejakRodaNavHost(
                 HistoryTabScreen(
                     onAddServiceClick = { id -> navController.navigate(AddServiceRoute(id)) },
                     onServiceClick = { id -> navController.navigate(ServiceDetailRoute(id)) },
+                    onOpenFuelLog = { vid -> navController.navigate(FuelLogRoute(vid)) },
                     onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
                 )
             }
@@ -334,6 +339,7 @@ fun JejakRodaNavHost(
                     showTopBar = true,
                     onBackClick = { navController.popBackStack() },
                     onOpenServiceDetail = { sid -> navController.navigate(ServiceDetailRoute(sid)) },
+                    onOpenFuelLog = { vid -> navController.navigate(FuelLogRoute(vid)) },
                     onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
                 )
             }
@@ -348,6 +354,23 @@ fun JejakRodaNavHost(
                     initialVehicleId = route.vehicleId,
                     onBackClick = { navController.popBackStack() },
                     onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
+                )
+            }
+
+            composable<ChecklistRoute> { entry ->
+                val route = entry.toRoute<ChecklistRoute>()
+                ChecklistScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onRecordServiceClick = { vid -> navController.navigate(AddServiceRoute(vid)) }
+                )
+            }
+
+            composable<FuelLogRoute> { entry ->
+                val route = entry.toRoute<FuelLogRoute>()
+                FuelLogScreen(
+                    vehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 

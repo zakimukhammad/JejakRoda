@@ -116,6 +116,7 @@ fun ExpenseScreen(
     showTopBar: Boolean = true,
     onBackClick: () -> Unit = {},
     onOpenServiceDetail: (String) -> Unit,
+    onOpenFuelLog: (String) -> Unit = {},
     onAddVehicleClick: () -> Unit = {},
     viewModel: ExpenseViewModel = koinViewModel(parameters = { parametersOf(initialVehicleId) })
 ) {
@@ -390,11 +391,15 @@ fun ExpenseScreen(
                                     currencyCode = uiState.currencyCode,
                                     showVehicleName = uiState.lockedVehicleId == null && uiState.filter.vehicleId == null,
                                     onClick = {
-                                        if (item.expense.sourceType == ExpenseSourceType.SERVICE_RECORD && item.expense.serviceRecordId != null) {
-                                            onOpenServiceDetail(item.expense.serviceRecordId)
-                                        } else {
-                                            editingExpense = item.expense
-                                            showExpenseForm = true
+                                        when {
+                                            item.expense.sourceType == ExpenseSourceType.SERVICE_RECORD && item.expense.serviceRecordId != null ->
+                                                onOpenServiceDetail(item.expense.serviceRecordId)
+                                            item.expense.sourceType == ExpenseSourceType.FUEL_LOG ->
+                                                onOpenFuelLog(item.expense.vehicleId)
+                                            else -> {
+                                                editingExpense = item.expense
+                                                showExpenseForm = true
+                                            }
                                         }
                                     }
                                 )
@@ -568,6 +573,7 @@ private fun ExpenseTransactionCard(
     onClick: () -> Unit
 ) {
     val isFromService = item.expense.sourceType == ExpenseSourceType.SERVICE_RECORD
+    val isFromFuel = item.expense.sourceType == ExpenseSourceType.FUEL_LOG
     val catColor = parseHexColor(item.category.colorHex)
 
     JejakRodaCard(onClick = onClick) {
@@ -612,7 +618,7 @@ private fun ExpenseTransactionCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (isFromService) {
+                if (isFromService || isFromFuel) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Box(
                         modifier = Modifier
@@ -621,7 +627,11 @@ private fun ExpenseTransactionCard(
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "Dari Servis • Ketuk untuk buka detail",
+                            text = if (isFromService) {
+                                "Dari Servis • Ketuk untuk buka detail"
+                            } else {
+                                "Dari Catatan BBM • Ketuk untuk buka BBM"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = JejakRodaTheme.colors.statusInfo
                         )

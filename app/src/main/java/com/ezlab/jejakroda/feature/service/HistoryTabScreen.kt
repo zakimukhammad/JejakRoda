@@ -39,6 +39,7 @@ import com.ezlab.jejakroda.feature.expense.ExpenseScreen
 fun HistoryTabScreen(
     onAddServiceClick: (String?) -> Unit,
     onServiceClick: (String) -> Unit,
+    onOpenFuelLog: (String) -> Unit = {},
     onAddVehicleClick: () -> Unit
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
@@ -120,6 +121,7 @@ fun HistoryTabScreen(
                     initialVehicleId = null,
                     showTopBar = false,
                     onOpenServiceDetail = onServiceClick,
+                    onOpenFuelLog = onOpenFuelLog,
                     onAddVehicleClick = onAddVehicleClick
                 )
             }

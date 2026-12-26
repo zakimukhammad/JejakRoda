@@ -1,6 +1,7 @@
 package com.ezlab.jejakroda.data.local.database
 
 import androidx.room.TypeConverter
+import com.ezlab.jejakroda.domain.model.ChecklistType
 import com.ezlab.jejakroda.domain.model.ComponentCategory
 import com.ezlab.jejakroda.domain.model.ConditionStatus
 import com.ezlab.jejakroda.domain.model.DocumentType
@@ -98,4 +99,11 @@ class Converters {
     @TypeConverter
     fun toDocumentType(value: String?): DocumentType? =
         value?.let(DocumentType::valueOf)
+
+    @TypeConverter
+    fun fromChecklistType(value: ChecklistType?): String? = value?.name
+
+    @TypeConverter
+    fun toChecklistType(value: String?): ChecklistType? =
+        value?.let(ChecklistType::valueOf)
 }

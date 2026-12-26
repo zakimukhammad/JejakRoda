@@ -16,6 +16,9 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses WHERE service_record_id = :serviceRecordId LIMIT 1")
     suspend fun getByServiceRecordId(serviceRecordId: String): ExpenseEntity?
 
+    @Query("SELECT * FROM expenses WHERE fuel_log_id = :fuelLogId LIMIT 1")
+    suspend fun getByFuelLogId(fuelLogId: String): ExpenseEntity?
+
     @Query(
         """
         SELECT * FROM expenses
@@ -41,6 +44,9 @@ interface ExpenseDao {
 
     @Query("DELETE FROM expenses WHERE service_record_id = :serviceRecordId")
     suspend fun deleteByServiceRecordId(serviceRecordId: String)
+
+    @Query("DELETE FROM expenses WHERE fuel_log_id = :fuelLogId")
+    suspend fun deleteByFuelLogId(fuelLogId: String)
 
     @Query("SELECT COUNT(*) FROM expenses WHERE category_id = :categoryId")
     suspend fun countByCategoryId(categoryId: String): Int
