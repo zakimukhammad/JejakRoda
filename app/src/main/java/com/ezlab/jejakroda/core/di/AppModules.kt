@@ -18,16 +18,21 @@ import com.ezlab.jejakroda.data.datastore.jejakRodaDataStore
 import com.ezlab.jejakroda.data.local.database.JejakRodaDatabase
 import com.ezlab.jejakroda.data.local.database.RoomTransactionRunner
 import com.ezlab.jejakroda.data.local.database.TransactionRunner
+import com.ezlab.jejakroda.data.repository.DocumentRepositoryImpl
+import com.ezlab.jejakroda.data.repository.ExpenseRepositoryImpl
 import com.ezlab.jejakroda.data.repository.MaintenanceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.NotificationRepositoryImpl
 import com.ezlab.jejakroda.data.repository.OdometerRepositoryImpl
 import com.ezlab.jejakroda.data.repository.PreferencesRepositoryImpl
 import com.ezlab.jejakroda.data.repository.ServiceRepositoryImpl
 import com.ezlab.jejakroda.data.repository.VehicleRepositoryImpl
+import com.ezlab.jejakroda.domain.maintenance.DocumentExpiryEvaluator
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceCalculationEngine
 import com.ezlab.jejakroda.domain.maintenance.NotificationDeduplicator
 import com.ezlab.jejakroda.domain.maintenance.OdometerMetricsCalculator
 import com.ezlab.jejakroda.domain.repository.BackupRepository
+import com.ezlab.jejakroda.domain.repository.DocumentRepository
+import com.ezlab.jejakroda.domain.repository.ExpenseRepository
 import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.MediaStorageRepository
 import com.ezlab.jejakroda.domain.repository.NotificationDispatcher
@@ -40,6 +45,16 @@ import com.ezlab.jejakroda.domain.usecase.backup.ExportBackupUseCase
 import com.ezlab.jejakroda.domain.usecase.backup.GetLocalBackupSummaryUseCase
 import com.ezlab.jejakroda.domain.usecase.backup.InspectBackupUseCase
 import com.ezlab.jejakroda.domain.usecase.backup.RestoreBackupUseCase
+import com.ezlab.jejakroda.domain.usecase.document.DeleteDocumentUseCase
+import com.ezlab.jejakroda.domain.usecase.document.ObserveEvaluatedDocumentsUseCase
+import com.ezlab.jejakroda.domain.usecase.document.RenewDocumentUseCase
+import com.ezlab.jejakroda.domain.usecase.document.SaveDocumentUseCase
+import com.ezlab.jejakroda.domain.usecase.expense.ArchiveOrDeleteExpenseCategoryUseCase
+import com.ezlab.jejakroda.domain.usecase.expense.DeleteExpenseUseCase
+import com.ezlab.jejakroda.domain.usecase.expense.ObserveExpenseCategoriesUseCase
+import com.ezlab.jejakroda.domain.usecase.expense.ObserveExpenseSummaryUseCase
+import com.ezlab.jejakroda.domain.usecase.expense.SaveExpenseCategoryUseCase
+import com.ezlab.jejakroda.domain.usecase.expense.SaveExpenseUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ApplyVehicleTemplatesUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.DeleteMaintenanceScheduleUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.MarkComponentReplacedUseCase
@@ -75,6 +90,8 @@ import com.ezlab.jejakroda.domain.usecase.vehicle.UpdateVehicleUseCase
 import com.ezlab.jejakroda.domain.usecase.vehicle.VehicleValidator
 import com.ezlab.jejakroda.feature.backup.BackupRestoreViewModel
 import com.ezlab.jejakroda.feature.dashboard.DashboardViewModel
+import com.ezlab.jejakroda.feature.document.DocumentViewModel
+import com.ezlab.jejakroda.feature.expense.ExpenseViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
@@ -121,6 +138,7 @@ val databaseModule = module {
     single { get<JejakRodaDatabase>().maintenanceLogDao() }
     single { get<JejakRodaDatabase>().notificationSettingDao() }
     single { get<JejakRodaDatabase>().notificationDispatchLogDao() }
+    single { get<JejakRodaDatabase>().documentDao() }
     single { get<JejakRodaDatabase>().backupDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
     single<DataStore<Preferences>> { androidContext().jejakRodaDataStore }
@@ -134,6 +152,8 @@ val repositoryModule = module {
     singleOf(::ServiceRepositoryImpl) bind ServiceRepository::class
     singleOf(::MaintenanceRepositoryImpl) bind MaintenanceRepository::class
     singleOf(::NotificationRepositoryImpl) bind NotificationRepository::class
+    singleOf(::ExpenseRepositoryImpl) bind ExpenseRepository::class
+    singleOf(::DocumentRepositoryImpl) bind DocumentRepository::class
     factoryOf(::BackupValidator)
     single<BackupRepository> {
         BackupRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get())
@@ -178,10 +198,23 @@ val useCaseModule = module {
     factoryOf(::ToggleScheduleReminderUseCase)
 
     factoryOf(::NotificationDeduplicator)
+    factoryOf(::DocumentExpiryEvaluator)
     factoryOf(::ObserveNotificationSettingsUseCase)
     factoryOf(::UpdateNotificationSettingsUseCase)
     factoryOf(::SnoozeReminderUseCase)
     factoryOf(::EvaluateAndDispatchRemindersUseCase)
+
+    factoryOf(::ObserveExpenseCategoriesUseCase)
+    factoryOf(::ObserveExpenseSummaryUseCase)
+    factoryOf(::SaveExpenseUseCase)
+    factoryOf(::DeleteExpenseUseCase)
+    factoryOf(::SaveExpenseCategoryUseCase)
+    factoryOf(::ArchiveOrDeleteExpenseCategoryUseCase)
+
+    factoryOf(::ObserveEvaluatedDocumentsUseCase)
+    factoryOf(::SaveDocumentUseCase)
+    factoryOf(::RenewDocumentUseCase)
+    factoryOf(::DeleteDocumentUseCase)
 
     factoryOf(::GetLocalBackupSummaryUseCase)
     factoryOf(::ExportBackupUseCase)
@@ -295,6 +328,32 @@ val viewModelModule = module {
             vehicleRepository = get(),
             maintenanceRepository = get(),
             saveMaintenanceScheduleUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (initialVehicleId: String?) ->
+        ExpenseViewModel(
+            initialVehicleId = initialVehicleId,
+            observeVehiclesUseCase = get(),
+            observeExpenseCategoriesUseCase = get(),
+            observeExpenseSummaryUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            saveExpenseUseCase = get(),
+            deleteExpenseUseCase = get(),
+            saveExpenseCategoryUseCase = get(),
+            archiveOrDeleteExpenseCategoryUseCase = get(),
+            dateTimeProvider = get()
+        )
+    }
+    viewModel { (initialVehicleId: String?) ->
+        DocumentViewModel(
+            initialVehicleId = initialVehicleId,
+            observeVehiclesUseCase = get(),
+            observeEvaluatedDocumentsUseCase = get(),
+            observeAppPreferencesUseCase = get(),
+            saveDocumentUseCase = get(),
+            renewDocumentUseCase = get(),
+            deleteDocumentUseCase = get(),
             dateTimeProvider = get()
         )
     }

@@ -8,6 +8,8 @@ import com.ezlab.jejakroda.core.di.repositoryModule
 import com.ezlab.jejakroda.core.di.useCaseModule
 import com.ezlab.jejakroda.core.di.viewModelModule
 import com.ezlab.jejakroda.core.di.workerModule
+import com.ezlab.jejakroda.feature.document.DocumentViewModel
+import com.ezlab.jejakroda.feature.expense.ExpenseViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailViewModel
 import com.ezlab.jejakroda.feature.maintenance.ComponentListViewModel
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormViewModel
@@ -52,7 +54,9 @@ class KoinModulesVerificationTest {
                 definition<ServiceDetailViewModel>(String::class),
                 definition<ComponentListViewModel>(String::class),
                 definition<ComponentDetailViewModel>(String::class),
-                definition<ScheduleFormViewModel>(String::class, String::class)
+                definition<ScheduleFormViewModel>(String::class, String::class),
+                definition<ExpenseViewModel>(String::class),
+                definition<DocumentViewModel>(String::class)
             )
         )
     }

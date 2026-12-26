@@ -52,6 +52,7 @@ import org.koin.core.parameter.parametersOf
 fun ServiceHistoryScreen(
     initialVehicleId: String? = null,
     showBackButton: Boolean = false,
+    showTopBar: Boolean = true,
     onBackClick: () -> Unit = {},
     onAddServiceClick: (String?) -> Unit,
     onServiceClick: (String) -> Unit,
@@ -61,27 +62,29 @@ fun ServiceHistoryScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (showBackButton) "Buku Servis Kendaraan" else stringResource(R.string.nav_history),
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                },
-                navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Kembali"
-                            )
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = if (showBackButton) "Buku Servis Kendaraan" else stringResource(R.string.nav_history),
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                    },
+                    navigationIcon = {
+                        if (showBackButton) {
+                            IconButton(onClick = onBackClick) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "Kembali"
+                                )
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(

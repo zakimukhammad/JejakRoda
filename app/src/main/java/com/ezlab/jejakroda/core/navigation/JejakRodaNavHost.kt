@@ -28,6 +28,8 @@ import androidx.navigation.toRoute
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.feature.backup.BackupRestoreScreen
 import com.ezlab.jejakroda.feature.dashboard.DashboardScreen
+import com.ezlab.jejakroda.feature.document.DocumentScreen
+import com.ezlab.jejakroda.feature.expense.ExpenseScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentDetailScreen
 import com.ezlab.jejakroda.feature.maintenance.ComponentListScreen
 import com.ezlab.jejakroda.feature.maintenance.ScheduleFormScreen
@@ -36,6 +38,7 @@ import com.ezlab.jejakroda.feature.odometer.RecordOdometerScreen
 import com.ezlab.jejakroda.feature.onboarding.OnboardingScreen
 import com.ezlab.jejakroda.feature.onboarding.SplashScreen
 import com.ezlab.jejakroda.feature.reminder.ReminderHubScreen
+import com.ezlab.jejakroda.feature.service.HistoryTabScreen
 import com.ezlab.jejakroda.feature.service.ServiceDetailScreen
 import com.ezlab.jejakroda.feature.service.ServiceFormScreen
 import com.ezlab.jejakroda.feature.service.ServiceHistoryScreen
@@ -190,6 +193,8 @@ fun JejakRodaNavHost(
                     onOdometerHistoryClick = { id -> navController.navigate(OdometerHistoryRoute(id)) },
                     onComponentsClick = { id -> navController.navigate(ComponentListRoute(id)) },
                     onVehicleServicesClick = { id -> navController.navigate(VehicleServicesRoute(id)) },
+                    onVehicleExpensesClick = { id -> navController.navigate(ExpensesRoute(vehicleId = id)) },
+                    onVehicleDocumentsClick = { id -> navController.navigate(DocumentsRoute(vehicleId = id)) },
                     onServiceDetailClick = { id -> navController.navigate(ServiceDetailRoute(id)) }
                 )
             }
@@ -218,11 +223,10 @@ fun JejakRodaNavHost(
             }
 
             composable<HistoryRoute> {
-                ServiceHistoryScreen(
-                    initialVehicleId = null,
-                    showBackButton = false,
+                HistoryTabScreen(
                     onAddServiceClick = { id -> navController.navigate(AddServiceRoute(id)) },
-                    onServiceClick = { id -> navController.navigate(ServiceDetailRoute(id)) }
+                    onServiceClick = { id -> navController.navigate(ServiceDetailRoute(id)) },
+                    onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
                 )
             }
 
@@ -307,13 +311,43 @@ fun JejakRodaNavHost(
 
             composable<RemindersRoute> {
                 ReminderHubScreen(
-                    onScheduleClick = { sid -> navController.navigate(ComponentDetailRoute(sid)) }
+                    onScheduleClick = { sid -> navController.navigate(ComponentDetailRoute(sid)) },
+                    onDocumentClick = { vid -> navController.navigate(DocumentsRoute(vehicleId = vid)) }
                 )
             }
 
             composable<SettingsRoute> {
                 SettingsScreen(
-                    onOpenBackupRestore = { navController.navigate(BackupRestoreRoute) }
+                    onOpenBackupRestore = { navController.navigate(BackupRestoreRoute) },
+                    onOpenExpenseCategories = {
+                        navController.navigate(ExpensesRoute(vehicleId = null, openCategories = true))
+                    },
+                    onOpenDocuments = { navController.navigate(DocumentsRoute(vehicleId = null)) }
+                )
+            }
+
+            composable<ExpensesRoute> { entry ->
+                val route = entry.toRoute<ExpensesRoute>()
+                ExpenseScreen(
+                    initialVehicleId = route.vehicleId,
+                    openCategoryManagerInitially = route.openCategories,
+                    showTopBar = true,
+                    onBackClick = { navController.popBackStack() },
+                    onOpenServiceDetail = { sid -> navController.navigate(ServiceDetailRoute(sid)) },
+                    onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
+                )
+            }
+
+            composable<DocumentsRoute>(
+                deepLinks = listOf(
+                    navDeepLink<DocumentsRoute>(basePath = "jejakroda://documents")
+                )
+            ) { entry ->
+                val route = entry.toRoute<DocumentsRoute>()
+                DocumentScreen(
+                    initialVehicleId = route.vehicleId,
+                    onBackClick = { navController.popBackStack() },
+                    onAddVehicleClick = { navController.navigate(AddVehicleRoute) }
                 )
             }
 

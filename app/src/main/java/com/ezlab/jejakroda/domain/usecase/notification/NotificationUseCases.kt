@@ -2,8 +2,10 @@ package com.ezlab.jejakroda.domain.usecase.notification
 
 import com.ezlab.jejakroda.core.common.AppResult
 import com.ezlab.jejakroda.core.common.DateTimeProvider
+import com.ezlab.jejakroda.domain.maintenance.DocumentExpiryEvaluator
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceCalculationEngine
 import com.ezlab.jejakroda.domain.maintenance.NotificationDeduplicator
+import com.ezlab.jejakroda.domain.model.DocumentExpiryStatus
 import com.ezlab.jejakroda.domain.model.MaintenanceStatus
 import com.ezlab.jejakroda.domain.model.NotificationCandidate
 import com.ezlab.jejakroda.domain.model.NotificationChannelCategory
@@ -11,6 +13,7 @@ import com.ezlab.jejakroda.domain.model.NotificationDispatchLog
 import com.ezlab.jejakroda.domain.model.NotificationSetting
 import com.ezlab.jejakroda.domain.model.NotificationType
 import com.ezlab.jejakroda.domain.model.TriggerSource
+import com.ezlab.jejakroda.domain.repository.DocumentRepository
 import com.ezlab.jejakroda.domain.repository.MaintenanceRepository
 import com.ezlab.jejakroda.domain.repository.NotificationDispatcher
 import com.ezlab.jejakroda.domain.repository.NotificationRepository
@@ -55,10 +58,12 @@ class SnoozeReminderUseCase(
 class EvaluateAndDispatchRemindersUseCase(
     private val vehicleRepository: VehicleRepository,
     private val maintenanceRepository: MaintenanceRepository,
+    private val documentRepository: DocumentRepository,
     private val preferencesRepository: PreferencesRepository,
     private val notificationRepository: NotificationRepository,
     private val notificationDispatcher: NotificationDispatcher,
     private val engine: MaintenanceCalculationEngine,
+    private val documentEvaluator: DocumentExpiryEvaluator,
     private val deduplicator: NotificationDeduplicator,
     private val dateTimeProvider: DateTimeProvider
 ) {
@@ -161,6 +166,74 @@ class EvaluateAndDispatchRemindersUseCase(
                 dispatchedCount++
             }
         }
+
+        // 2. Evaluasi pengingat masa berlaku Dokumen & Pajak Kendaraan (kanal jejakroda_document)
+        if (settings.enableDocumentExpiry) {
+            val documents = documentRepository.observeDocuments(vehicleIdFilter).first()
+                .filter { it.isReminderEnabled }
+
+            for (doc in documents) {
+                val vehicle = vehiclesById[doc.vehicleId] ?: continue
+                val eval = documentEvaluator.evaluate(doc, today)
+                if (eval.status == DocumentExpiryStatus.ACTIVE) continue
+
+                val dedupKey = deduplicator.buildDocumentDedupKey(doc)
+                val existingLog = notificationRepository.getDispatchLog(dedupKey)
+                val shouldSend = deduplicator.shouldDispatchDocument(
+                    status = eval.status,
+                    remainingDays = eval.remainingDays,
+                    existingLog = existingLog,
+                    nowMillis = nowMillis,
+                    overdueRepeatDays = settings.overdueRepeatDays
+                )
+                if (!shouldSend) continue
+
+                val stage = deduplicator.documentMilestoneStage(eval.status, eval.remainingDays)
+                val title = when (eval.status) {
+                    DocumentExpiryStatus.EXPIRED -> "Jejak Roda - ${doc.title} Kedaluwarsa!"
+                    DocumentExpiryStatus.DUE_TODAY -> "Jejak Roda - ${doc.title} Jatuh Tempo Hari Ini!"
+                    else -> "Jejak Roda - ${doc.title} Segera Habis"
+                }
+                val body = when (eval.status) {
+                    DocumentExpiryStatus.EXPIRED ->
+                        "${vehicle.name}: ${doc.title} sudah melewati masa berlaku ${abs(eval.remainingDays)} hari. Segera lakukan perpanjangan."
+                    DocumentExpiryStatus.DUE_TODAY ->
+                        "${vehicle.name}: masa berlaku ${doc.title} berakhir hari ini (${doc.expiryDate})."
+                    else ->
+                        "${vehicle.name}: ${doc.title} berakhir dalam ${eval.remainingDays} hari (${doc.expiryDate}). Siapkan perpanjangan."
+                }
+                val notifId = deduplicator.stableNotificationId("doc_${doc.id}")
+                val candidate = NotificationCandidate(
+                    dedupKey = dedupKey,
+                    vehicleId = vehicle.id,
+                    targetId = doc.id,
+                    notificationId = notifId,
+                    type = NotificationType.DOCUMENT,
+                    channel = NotificationChannelCategory.DOCUMENT,
+                    statusName = stage,
+                    title = title,
+                    body = body,
+                    deepLinkUri = "jejakroda://documents/${vehicle.id}"
+                )
+
+                if (notificationDispatcher.dispatch(candidate)) {
+                    notificationRepository.recordDispatch(
+                        NotificationDispatchLog(
+                            dedupKey = dedupKey,
+                            vehicleId = vehicle.id,
+                            notificationType = NotificationType.DOCUMENT,
+                            targetId = doc.id,
+                            lastNotifiedStatus = stage,
+                            lastDispatchedAt = nowMillis,
+                            snoozedUntil = null,
+                            notificationId = notifId
+                        )
+                    )
+                    dispatchedCount++
+                }
+            }
+        }
+
         return dispatchedCount
     }
 }

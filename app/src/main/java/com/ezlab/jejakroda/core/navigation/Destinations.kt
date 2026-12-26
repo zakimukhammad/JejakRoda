@@ -71,6 +71,17 @@ data object SettingsRoute
 @Serializable
 data object BackupRestoreRoute
 
+@Serializable
+data class ExpensesRoute(
+    val vehicleId: String? = null,
+    val openCategories: Boolean = false
+)
+
+@Serializable
+data class DocumentsRoute(
+    val vehicleId: String? = null
+)
+
 enum class BottomNavTab(
     val route: Any,
     @StringRes val labelRes: Int,

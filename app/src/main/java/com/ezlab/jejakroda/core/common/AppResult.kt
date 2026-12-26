@@ -36,3 +36,11 @@ inline fun <T> AppResult<T>.onError(action: (AppError) -> Unit): AppResult<T> {
     if (this is AppResult.Error) action(error)
     return this
 }
+
+fun AppError.userMessage(): String = when (this) {
+    is AppError.Validation -> message
+    is AppError.NotFound -> "Data $entity tidak ditemukan."
+    is AppError.Storage -> message
+    is AppError.BackupInvalid -> detail ?: "File backup tidak valid."
+    is AppError.Unexpected -> throwable.message ?: "Terjadi kesalahan yang tidak terduga."
+}

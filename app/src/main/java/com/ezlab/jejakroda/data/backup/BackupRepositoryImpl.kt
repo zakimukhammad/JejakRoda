@@ -569,7 +569,20 @@ class BackupRepositoryImpl(
     private fun MaintenanceLogDto.toEntity() = MaintenanceLogEntity(id, vehicleId, scheduleId, componentId, serviceRecordId, componentNameSnapshot, MaintenanceActionType.valueOf(actionType), LocalDate.parse(performedDate), odometerKm, cumulativeDistanceKm, cost, conditionResult?.let(ConditionStatus::valueOf), notes, createdAt, updatedAt)
 
     private fun ExpenseEntity.toDto() = ExpenseDto(id, vehicleId, categoryId, sourceType.name, serviceRecordId, title, amount, expenseDate.toString(), notes, createdAt, updatedAt)
-    private fun ExpenseDto.toEntity() = ExpenseEntity(id, vehicleId, categoryId, ExpenseSourceType.valueOf(sourceType), serviceRecordId, title, amount, LocalDate.parse(expenseDate), notes, createdAt, updatedAt)
+    private fun ExpenseDto.toEntity() = ExpenseEntity(
+        id = id,
+        vehicleId = vehicleId,
+        categoryId = categoryId,
+        sourceType = ExpenseSourceType.valueOf(sourceType),
+        serviceRecordId = serviceRecordId,
+        documentId = null,
+        title = title,
+        amount = amount,
+        expenseDate = LocalDate.parse(expenseDate),
+        notes = notes,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
 
     private fun NotificationSettingEntity.toDto() = NotificationSettingDto(id, vehicleId, enableApproaching, enableDueOverdue, enableDocumentExpiry, enableOdometerReminder, odometerReminderIntervalDays, enableInspectionReminder, inspectionReminderIntervalDays, preferredHour, preferredMinute, overdueRepeatDays, updatedAt)
     private fun NotificationSettingDto.toEntity() = NotificationSettingEntity(id, vehicleId, enableApproaching, enableDueOverdue, enableDocumentExpiry, enableOdometerReminder, odometerReminderIntervalDays, enableInspectionReminder, inspectionReminderIntervalDays, preferredHour, preferredMinute, overdueRepeatDays, updatedAt)

@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.ezlab.jejakroda.data.local.entity.MediaAttachmentEntity
 import com.ezlab.jejakroda.domain.model.MediaOwnerType
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MediaAttachmentDao {
@@ -17,6 +18,19 @@ interface MediaAttachmentDao {
 
     @Query("SELECT * FROM media_attachments WHERE owner_type = :ownerType AND owner_id = :ownerId")
     suspend fun getByOwner(ownerType: MediaOwnerType, ownerId: String): List<MediaAttachmentEntity>
+
+    @Query(
+        """
+        SELECT * FROM media_attachments
+        WHERE owner_type = :ownerType
+          AND (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+        ORDER BY created_at DESC
+        """
+    )
+    fun observeByOwnerType(
+        ownerType: MediaOwnerType,
+        vehicleId: String?
+    ): Flow<List<MediaAttachmentEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(attachment: MediaAttachmentEntity)

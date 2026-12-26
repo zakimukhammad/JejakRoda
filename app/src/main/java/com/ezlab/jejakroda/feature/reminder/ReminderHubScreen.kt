@@ -4,8 +4,10 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -35,11 +38,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ezlab.jejakroda.R
+import com.ezlab.jejakroda.core.common.Formatters
+import com.ezlab.jejakroda.core.designsystem.component.JejakRodaCard
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaEmptyState
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaInlineBanner
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaLoadingSkeleton
@@ -47,14 +54,18 @@ import com.ezlab.jejakroda.core.designsystem.component.JejakRodaSecondaryButton
 import com.ezlab.jejakroda.core.designsystem.component.JejakRodaTextButton
 import com.ezlab.jejakroda.core.designsystem.theme.JejakRodaTheme
 import com.ezlab.jejakroda.domain.model.DistanceUnit
+import com.ezlab.jejakroda.domain.model.DocumentExpiryStatus
 import com.ezlab.jejakroda.domain.model.EvaluatedMaintenanceSchedule
+import com.ezlab.jejakroda.domain.model.EvaluatedVehicleDocument
 import com.ezlab.jejakroda.feature.maintenance.MaintenanceScheduleRowCard
 import org.koin.androidx.compose.koinViewModel
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderHubScreen(
     onScheduleClick: (String) -> Unit,
+    onDocumentClick: (String) -> Unit = {},
     viewModel: ReminderHubViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -168,6 +179,24 @@ fun ReminderHubScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(JejakRodaTheme.spacing.sm)
                     ) {
+                        if (uiState.urgentDocuments.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = "Dokumen & Pajak (${uiState.urgentDocuments.size})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = JejakRodaTheme.colors.statusDue
+                                )
+                            }
+                            items(uiState.urgentDocuments, key = { "doc-${it.document.id}" }) { item ->
+                                DocumentReminderCard(
+                                    item = item,
+                                    showVehicle = uiState.selectedVehicleId == null,
+                                    onOpenDocuments = { onDocumentClick(item.vehicle.id) },
+                                    onSnooze = { viewModel.onSnoozeDocument(item, 3) }
+                                )
+                            }
+                        }
+
                         if (uiState.overdueItems.isNotEmpty()) {
                             item {
                                 Text(
@@ -229,6 +258,81 @@ fun ReminderHubScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DocumentReminderCard(
+    item: EvaluatedVehicleDocument,
+    showVehicle: Boolean,
+    onOpenDocuments: () -> Unit,
+    onSnooze: () -> Unit
+) {
+    val (badgeLabel, badgeBg, badgeFg) = when (item.evaluation.status) {
+        DocumentExpiryStatus.EXPIRED -> Triple(
+            "Kedaluwarsa ${abs(item.evaluation.remainingDays)} hr",
+            JejakRodaTheme.colors.statusOverdueContainer,
+            JejakRodaTheme.colors.statusOverdue
+        )
+        DocumentExpiryStatus.DUE_TODAY -> Triple(
+            "Jatuh Tempo Hari Ini",
+            JejakRodaTheme.colors.statusDueContainer,
+            JejakRodaTheme.colors.statusDue
+        )
+        else -> Triple(
+            "Sisa ${item.evaluation.remainingDays} hari",
+            JejakRodaTheme.colors.statusApproachingContainer,
+            JejakRodaTheme.colors.statusApproaching
+        )
+    }
+
+    Column {
+        JejakRodaCard(onClick = onOpenDocuments) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    if (showVehicle) {
+                        Text(
+                            text = item.vehicle.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = JejakRodaTheme.colors.textSecondary
+                        )
+                    }
+                    Text(
+                        text = item.document.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = JejakRodaTheme.colors.textPrimary
+                    )
+                    Text(
+                        text = "Berlaku s/d ${Formatters.formatShortDate(item.document.expiryDate)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = JejakRodaTheme.colors.textSecondary
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(badgeBg)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeFg
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            JejakRodaTextButton(text = "Tunda 3 Hari", onClick = onSnooze)
+            JejakRodaTextButton(text = "Kelola Dokumen", onClick = onOpenDocuments)
         }
     }
 }

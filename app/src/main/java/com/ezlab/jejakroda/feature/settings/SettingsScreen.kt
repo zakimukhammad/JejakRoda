@@ -49,6 +49,8 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun SettingsScreen(
     onOpenBackupRestore: () -> Unit,
+    onOpenExpenseCategories: () -> Unit = {},
+    onOpenDocuments: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -213,7 +215,28 @@ fun SettingsScreen(
                 )
             }
 
-            // 4. Backup & Restore
+            // 4. Pengelolaan Kategori & Dokumen
+            JejakRodaCard(onClick = onOpenExpenseCategories) {
+                Text("Kategori Pengeluaran", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Tambah kategori kustom atau kelola arsip kategori pengeluaran kendaraan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JejakRodaTheme.colors.textSecondary
+                )
+            }
+
+            JejakRodaCard(onClick = onOpenDocuments) {
+                Text("Dokumen & Pajak Kendaraan", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Pantau masa berlaku STNK, Pajak Tahunan, dan Asuransi seluruh kendaraan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JejakRodaTheme.colors.textSecondary
+                )
+            }
+
+            // 5. Backup & Restore
             JejakRodaCard(onClick = onOpenBackupRestore) {
                 Text("Backup & Restore Data", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(4.dp))

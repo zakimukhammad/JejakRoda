@@ -85,6 +85,8 @@ fun VehicleDetailScreen(
     onOdometerHistoryClick: (String) -> Unit,
     onComponentsClick: (String) -> Unit,
     onVehicleServicesClick: (String) -> Unit,
+    onVehicleExpensesClick: (String) -> Unit = {},
+    onVehicleDocumentsClick: (String) -> Unit = {},
     onServiceDetailClick: (String) -> Unit,
     viewModel: VehicleDetailViewModel = koinViewModel(parameters = { parametersOf(vehicleId) })
 ) {
@@ -312,8 +314,8 @@ fun VehicleDetailScreen(
                         add(Triple("Komponen (${uiState.componentCount})", Icons.Rounded.Build) { onComponentsClick(vehicle.id) })
                         add(Triple("Odometer", Icons.Rounded.Speed) { onOdometerHistoryClick(vehicle.id) })
                         add(Triple("Servis", Icons.Rounded.History) { onVehicleServicesClick(vehicle.id) })
-                        add(Triple("Pengeluaran", Icons.Rounded.AccountBalanceWallet) { showComingSoon("Pengeluaran (Phase 7)") })
-                        add(Triple("Dokumen", Icons.Rounded.Description) { showComingSoon("Dokumen Kendaraan (Phase 7)") })
+                        add(Triple("Pengeluaran", Icons.Rounded.AccountBalanceWallet) { onVehicleExpensesClick(vehicle.id) })
+                        add(Triple("Dokumen", Icons.Rounded.Description) { onVehicleDocumentsClick(vehicle.id) })
                         add(Triple("Checklist", Icons.Rounded.Checklist) { showComingSoon("Checklist Pemeriksaan (Phase 8)") })
                         if (vehicle.vehicleType != VehicleType.BICYCLE) {
                             add(Triple("Konsumsi BBM", Icons.Rounded.LocalGasStation) { showComingSoon("Konsumsi BBM (Phase 8)") })

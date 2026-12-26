@@ -3,6 +3,7 @@ package com.ezlab.jejakroda.data.local.database
 import androidx.room.TypeConverter
 import com.ezlab.jejakroda.domain.model.ComponentCategory
 import com.ezlab.jejakroda.domain.model.ConditionStatus
+import com.ezlab.jejakroda.domain.model.DocumentType
 import com.ezlab.jejakroda.domain.model.ExpenseSourceType
 import com.ezlab.jejakroda.domain.model.MaintenanceActionType
 import com.ezlab.jejakroda.domain.model.MaintenanceTrackingMode
@@ -90,4 +91,11 @@ class Converters {
     @TypeConverter
     fun toNotificationType(value: String?): NotificationType? =
         value?.let(NotificationType::valueOf)
+
+    @TypeConverter
+    fun fromDocumentType(value: DocumentType?): String? = value?.name
+
+    @TypeConverter
+    fun toDocumentType(value: String?): DocumentType? =
+        value?.let(DocumentType::valueOf)
 }

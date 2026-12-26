@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ezlab.jejakroda.core.common.AppResult
 import com.ezlab.jejakroda.domain.model.DistanceUnit
+import com.ezlab.jejakroda.domain.model.DocumentExpiryStatus
 import com.ezlab.jejakroda.domain.model.EvaluatedMaintenanceSchedule
+import com.ezlab.jejakroda.domain.model.EvaluatedVehicleDocument
 import com.ezlab.jejakroda.domain.model.MaintenanceStatus
 import com.ezlab.jejakroda.domain.model.Vehicle
 import com.ezlab.jejakroda.domain.repository.NotificationDispatcher
+import com.ezlab.jejakroda.domain.usecase.document.ObserveEvaluatedDocumentsUseCase
 import com.ezlab.jejakroda.domain.usecase.maintenance.ObserveEvaluatedMaintenanceUseCase
 import com.ezlab.jejakroda.domain.usecase.notification.EvaluateAndDispatchRemindersUseCase
 import com.ezlab.jejakroda.domain.usecase.notification.SnoozeReminderUseCase
@@ -32,10 +35,14 @@ data class ReminderHubUiState(
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val overdueItems: List<EvaluatedMaintenanceSchedule> = emptyList(),
     val dueItems: List<EvaluatedMaintenanceSchedule> = emptyList(),
-    val approachingItems: List<EvaluatedMaintenanceSchedule> = emptyList()
+    val approachingItems: List<EvaluatedMaintenanceSchedule> = emptyList(),
+    val urgentDocuments: List<EvaluatedVehicleDocument> = emptyList()
 ) {
     val isAllHealthy: Boolean
-        get() = overdueItems.isEmpty() && dueItems.isEmpty() && approachingItems.isEmpty()
+        get() = overdueItems.isEmpty() &&
+            dueItems.isEmpty() &&
+            approachingItems.isEmpty() &&
+            urgentDocuments.isEmpty()
 }
 
 sealed interface ReminderHubUiEffect {
@@ -46,6 +53,7 @@ sealed interface ReminderHubUiEffect {
 class ReminderHubViewModel(
     observeVehiclesUseCase: ObserveVehiclesUseCase,
     private val observeEvaluatedMaintenanceUseCase: ObserveEvaluatedMaintenanceUseCase,
+    private val observeEvaluatedDocumentsUseCase: ObserveEvaluatedDocumentsUseCase,
     observeAppPreferencesUseCase: ObserveAppPreferencesUseCase,
     private val notificationDispatcher: NotificationDispatcher,
     private val snoozeReminderUseCase: SnoozeReminderUseCase,
@@ -57,17 +65,22 @@ class ReminderHubViewModel(
     private val _effects = Channel<ReminderHubUiEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    private val evaluatedFlow = selectedVehicleId.flatMapLatest { id ->
+    private val evaluatedMaintenanceFlow = selectedVehicleId.flatMapLatest { id ->
         observeEvaluatedMaintenanceUseCase(id)
+    }
+
+    private val evaluatedDocumentsFlow = selectedVehicleId.flatMapLatest { id ->
+        observeEvaluatedDocumentsUseCase(id)
     }
 
     val uiState: StateFlow<ReminderHubUiState> = combine(
         observeVehiclesUseCase(includeArchived = false),
-        evaluatedFlow,
-        selectedVehicleId,
-        observeAppPreferencesUseCase(),
-        permissionState
-    ) { vehicles, evaluated, selectedId, prefs, hasPerm ->
+        evaluatedMaintenanceFlow,
+        evaluatedDocumentsFlow,
+        combine(selectedVehicleId, observeAppPreferencesUseCase(), permissionState) { id, prefs, perm ->
+            Triple(id, prefs, perm)
+        }
+    ) { vehicles, evaluated, documents, (selectedId, prefs, hasPerm) ->
         ReminderHubUiState(
             isLoading = false,
             hasNotificationPermission = hasPerm,
@@ -76,7 +89,10 @@ class ReminderHubViewModel(
             distanceUnit = prefs.distanceUnit,
             overdueItems = evaluated.filter { it.evaluation.status == MaintenanceStatus.OVERDUE },
             dueItems = evaluated.filter { it.evaluation.status == MaintenanceStatus.DUE },
-            approachingItems = evaluated.filter { it.evaluation.status == MaintenanceStatus.APPROACHING }
+            approachingItems = evaluated.filter { it.evaluation.status == MaintenanceStatus.APPROACHING },
+            urgentDocuments = documents.filter {
+                it.document.isReminderEnabled && it.evaluation.status != DocumentExpiryStatus.ACTIVE
+            }
         )
     }.stateIn(
         scope = viewModelScope,
@@ -100,6 +116,19 @@ class ReminderHubViewModel(
                 )
                 is AppResult.Error -> _effects.send(
                     ReminderHubUiEffect.ShowMessage("Gagal menunda pengingat.")
+                )
+            }
+        }
+    }
+
+    fun onSnoozeDocument(item: EvaluatedVehicleDocument, days: Int = 3) {
+        viewModelScope.launch {
+            when (snoozeReminderUseCase(item.vehicle.id, item.document.id, days)) {
+                is AppResult.Success -> _effects.send(
+                    ReminderHubUiEffect.ShowMessage("Pengingat ${item.document.title} ditunda $days hari.")
+                )
+                is AppResult.Error -> _effects.send(
+                    ReminderHubUiEffect.ShowMessage("Gagal menunda pengingat dokumen.")
                 )
             }
         }

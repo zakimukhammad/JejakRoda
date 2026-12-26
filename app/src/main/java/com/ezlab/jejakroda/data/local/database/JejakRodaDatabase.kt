@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ezlab.jejakroda.data.local.dao.BackupDao
+import com.ezlab.jejakroda.data.local.dao.DocumentDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseCategoryDao
 import com.ezlab.jejakroda.data.local.dao.ExpenseDao
 import com.ezlab.jejakroda.data.local.dao.MaintenanceComponentDao
@@ -29,6 +30,7 @@ import com.ezlab.jejakroda.data.local.entity.NotificationSettingEntity
 import com.ezlab.jejakroda.data.local.entity.OdometerLogEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordEntity
 import com.ezlab.jejakroda.data.local.entity.ServiceRecordItemEntity
+import com.ezlab.jejakroda.data.local.entity.VehicleDocumentEntity
 import com.ezlab.jejakroda.data.local.entity.VehicleEntity
 import com.ezlab.jejakroda.domain.maintenance.MaintenanceTemplates
 import com.ezlab.jejakroda.domain.model.NotificationSetting
@@ -46,9 +48,10 @@ import com.ezlab.jejakroda.domain.model.NotificationSetting
         MaintenanceScheduleEntity::class,
         MaintenanceLogEntity::class,
         NotificationSettingEntity::class,
-        NotificationDispatchLogEntity::class
+        NotificationDispatchLogEntity::class,
+        VehicleDocumentEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -65,6 +68,7 @@ abstract class JejakRodaDatabase : RoomDatabase() {
     abstract fun maintenanceLogDao(): MaintenanceLogDao
     abstract fun notificationSettingDao(): NotificationSettingDao
     abstract fun notificationDispatchLogDao(): NotificationDispatchLogDao
+    abstract fun documentDao(): DocumentDao
     abstract fun backupDao(): BackupDao
 
     companion object {
@@ -76,6 +80,7 @@ abstract class JejakRodaDatabase : RoomDatabase() {
                 JejakRodaDatabase::class.java,
                 DATABASE_NAME
             )
+                .addMigrations(DatabaseMigrations.MIGRATION_1_2)
                 .addCallback(DatabaseCallback())
                 // DILARANG menggunakan fallbackToDestructiveMigration() untuk melindungi data pengguna
                 .build()
